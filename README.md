@@ -29,6 +29,7 @@ npm run dev:web    # Terminal 3 (Port 5173)
 
 ## 📚 Complete Documentation
 
+- **[changes.md](./changes.md)**: Practical configuration and credentials checklist — where and how to obtain every API key and `.env` secret, plus step-by-step instructions for customizing curriculum content, limits, branding, and themes.
 - **[info.md](./info.md)**: Product vision, architecture diagrams (Mermaid), entity-relationship schema, complete API reference table, background jobs, security model, and KNest bug fix audit.
 - **[INSTRUCTIONS.md](./INSTRUCTIONS.md)**: First-time setup manual, credential rotation warnings, environment variable table, third-party service setup (Neon, Upstash, Judge0, Telegram, Cloudinary), troubleshooting matrix, and cloud deployment guide.
 
