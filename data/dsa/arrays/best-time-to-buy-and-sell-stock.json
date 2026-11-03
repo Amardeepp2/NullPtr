@@ -1,0 +1,36 @@
+{
+  "slug": "best-time-to-buy-and-sell-stock",
+  "title": "Best Time to Buy and Sell Stock",
+  "difficulty": "EASY",
+  "topics": ["Arrays", "Dynamic Programming"],
+  "statementMd": "You are given an array `prices` where `prices[i]` is the price of a given stock on the `i-th` day.\n\nYou want to maximize your profit by choosing a single day to buy one stock and choosing a different day in the future to sell that stock.\n\nReturn the maximum profit you can achieve from this transaction. If you cannot achieve any profit, return 0.\n\n### Input Format\n- First line: integer `n`, number of days.\n- Second line: `n` space-separated integers representing prices.\n\n### Output Format\n- Single integer representing maximum profit.",
+  "constraintsMd": "- `1 <= prices.length <= 10^5`\n- `0 <= prices[i] <= 10^4`",
+  "timeLimitMs": 1000,
+  "memoryLimitKb": 131072,
+  "testCases": [
+    {
+      "order": 1,
+      "isSample": true,
+      "input": "6\n7 1 5 3 6 4",
+      "expectedOutput": "5"
+    },
+    {
+      "order": 2,
+      "isSample": true,
+      "input": "5\n7 6 4 3 1",
+      "expectedOutput": "0"
+    },
+    {
+      "order": 3,
+      "isSample": false,
+      "input": "2\n2 4",
+      "expectedOutput": "2"
+    },
+    {
+      "order": 4,
+      "isSample": false,
+      "input": "5\n1 2 3 4 5",
+      "expectedOutput": "4"
+    }
+  ]
+}

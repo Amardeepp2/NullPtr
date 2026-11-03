@@ -1,0 +1,618 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum OtpPurpose {
+  VERIFY
+  RESET
+}
+
+enum Platform {
+  LEETCODE
+  CODEFORCES
+}
+
+enum SyncStatus {
+  SUCCESS
+  FAILED
+  PENDING
+}
+
+enum TrackKind {
+  DSA
+  CS
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum SubmissionStatus {
+  QUEUED
+  RUNNING
+  ACCEPTED
+  WRONG_ANSWER
+  TLE
+  MLE
+  RUNTIME_ERROR
+  COMPILE_ERROR
+  INTERNAL_ERROR
+}
+
+enum ProblemProgressStatus {
+  UNATTEMPTED
+  ATTEMPTED
+  SOLVED
+}
+
+enum RevisionStage {
+  STAGE_1
+  STAGE_2
+  STAGE_3
+  STAGE_4
+  DONE
+}
+
+enum ActivityType {
+  SOLVE
+  NOTE
+  REVISION
+  STUDY
+  UPLOAD
+}
+
+enum ResourceStatus {
+  ACTIVE
+  HIDDEN
+  REMOVED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum VoteValue {
+  UP
+  DOWN
+}
+
+enum NotificationType {
+  REPORT_FILED
+  RESOURCE_HIDDEN
+  RESOURCE_RESTORED
+  ACCOUNT_BANNED
+  ACCOUNT_UNBANNED
+  SUBMISSION_JUDGED
+  REVISION_DUE
+  PLATFORM_SYNCED
+  WELCOME
+}
+
+enum ReminderChannel {
+  EMAIL
+  TELEGRAM
+}
+
+enum ImportKind {
+  CS_CONTENT
+  DSA_PROBLEMS
+  KNEST_MIGRATION
+}
+
+enum ImportStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+// ─── Identity ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  institute    String?
+  avatarUrl    String?  @map("avatar_url")
+  role         Role     @default(USER)
+  isVerified   Boolean  @default(false) @map("is_verified")
+  isBanned     Boolean  @default(false) @map("is_banned")
+  timezone     String   @default("Asia/Kolkata")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  emailOtps       EmailOtp[]
+  refreshTokens   RefreshToken[]
+  bansReceived    UserBan[]        @relation("BannedUser")
+  bansIssued      UserBan[]        @relation("BannedBy")
+  platformAccounts PlatformAccount[]
+  platformSolves  PlatformSolve[]
+  telegramLink    TelegramLink?
+  submissions     Submission[]
+  problemProgress UserProblemProgress[]
+  notes           Note[]
+  revisions       Revision[]
+  activityLogs    ActivityLog[]
+  studySessions   StudySession[]
+  resources       Resource[]
+  resourceVotes   ResourceVote[]
+  resourceDownloads ResourceDownload[]
+  reportsFiled    ResourceReport[] @relation("Reporter")
+  searchHistories SearchHistory[]
+  notifications   Notification[]
+  reminderLogs    ReminderLog[]
+  topicProgress   UserTopicProgress[]
+
+  reminderEmailEnabled    Boolean @default(true)  @map("reminder_email_enabled")
+  reminderTelegramEnabled Boolean @default(false) @map("reminder_telegram_enabled")
+  reminderHour            Int     @default(21)     @map("reminder_hour")
+
+  @@map("users")
+}
+
+model EmailOtp {
+  id        String     @id @default(cuid())
+  userId    String     @map("user_id")
+  codeHash  String     @map("code_hash")
+  purpose   OtpPurpose
+  expiresAt DateTime   @map("expires_at")
+  attempts  Int        @default(0)
+  usedAt    DateTime?  @map("used_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_otps")
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @map("token_hash")
+  familyId   String    @map("family_id")
+  userAgent  String?   @map("user_agent")
+  ip         String?
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model UserBan {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  reason    String
+  bannedById String? @map("banned_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user     User  @relation("BannedUser", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy User? @relation("BannedBy", fields: [bannedById], references: [id], onDelete: SetNull)
+
+  @@map("user_bans")
+}
+
+// ─── Platforms ────────────────────────────────────────────
+
+model PlatformAccount {
+  id             String     @id @default(cuid())
+  userId         String     @map("user_id")
+  platform       Platform
+  handle         String
+  lastSyncedAt   DateTime?  @map("last_synced_at")
+  lastSyncStatus SyncStatus @default(PENDING) @map("last_sync_status")
+  rawStats       Json?      @map("raw_stats")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+  @@map("platform_accounts")
+}
+
+model PlatformSolve {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  platform   Platform
+  externalId String   @map("external_id")
+  titleSlug  String?  @map("title_slug")
+  title      String
+  difficulty String?
+  solvedAt   DateTime @map("solved_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform, externalId])
+  @@index([userId, solvedAt])
+  @@map("platform_solves")
+}
+
+model TelegramLink {
+  id        String    @id @default(cuid())
+  userId    String    @unique @map("user_id")
+  chatId    String    @map("chat_id")
+  linkToken String    @map("link_token")
+  linkedAt  DateTime  @default(now()) @map("linked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_links")
+}
+
+// ─── Learn ────────────────────────────────────────────────
+
+model Track {
+  id    String    @id @default(cuid())
+  slug  String    @unique
+  title String
+  kind  TrackKind
+  order Int       @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  subjects Subject[]
+
+  @@map("tracks")
+}
+
+model Subject {
+  id      String @id @default(cuid())
+  trackId String @map("track_id")
+  slug    String @unique
+  title   String
+  order   Int    @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  track  Track   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  topics Topic[]
+
+  @@map("subjects")
+}
+
+model Topic {
+  id        String @id @default(cuid())
+  subjectId String @map("subject_id")
+  slug      String @unique
+  title     String
+  order     Int    @default(0)
+  contentMd String @map("content_md") @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  subject   Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  problems  Problem[]           @relation("ProblemTopics")
+  notes     Note[]
+  revisions Revision[]          @relation("TopicRevisions")
+  progress  UserTopicProgress[]
+  sessions  StudySession[]
+
+  @@map("topics")
+}
+
+model UserTopicProgress {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  topicId     String   @map("topic_id")
+  completed   Boolean  @default(false)
+  completedAt DateTime? @map("completed_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@map("user_topic_progress")
+}
+
+// ─── Practice ─────────────────────────────────────────────
+
+model Problem {
+  id            String     @id @default(cuid())
+  slug          String     @unique
+  title         String
+  statementMd   String     @map("statement_md") @db.Text
+  difficulty    Difficulty
+  constraintsMd String?    @map("constraints_md") @db.Text
+  externalUrl   String?    @map("external_url")
+  timeLimitMs   Int        @default(2000) @map("time_limit_ms")
+  memoryLimitKb Int        @default(262144) @map("memory_limit_kb")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  topics      Topic[]               @relation("ProblemTopics")
+  testCases   TestCase[]
+  submissions Submission[]
+  progress    UserProblemProgress[]
+  notes       Note[]
+  revisions   Revision[]            @relation("ProblemRevisions")
+
+  @@map("problems")
+}
+
+model TestCase {
+  id             String  @id @default(cuid())
+  problemId      String  @map("problem_id")
+  input          String  @db.Text
+  expectedOutput String  @map("expected_output") @db.Text
+  isSample       Boolean @default(false) @map("is_sample")
+  order          Int     @default(0)
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@map("test_cases")
+}
+
+model Submission {
+  id          String           @id @default(cuid())
+  userId      String           @map("user_id")
+  problemId   String           @map("problem_id")
+  language    String
+  sourceCode  String           @map("source_code") @db.Text
+  status      SubmissionStatus @default(QUEUED)
+  passedCount Int              @default(0) @map("passed_count")
+  totalCount  Int              @default(0) @map("total_count")
+  runtimeMs   Int?             @map("runtime_ms")
+  memoryKb    Int?             @map("memory_kb")
+  judge0Tokens Json?           @map("judge0_tokens")
+  stderr      String?          @db.Text
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+  @@index([userId, createdAt])
+  @@map("submissions")
+}
+
+model UserProblemProgress {
+  id            String               @id @default(cuid())
+  userId        String               @map("user_id")
+  problemId     String               @map("problem_id")
+  status        ProblemProgressStatus @default(UNATTEMPTED)
+  firstSolvedAt DateTime?            @map("first_solved_at")
+  attempts      Int                  @default(0)
+  bestRuntimeMs Int?                 @map("best_runtime_ms")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, problemId])
+  @@map("user_problem_progress")
+}
+
+// ─── Revise ───────────────────────────────────────────────
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  problemId String?  @map("problem_id")
+  topicId   String?  @map("topic_id")
+  title     String   @default("")
+  bodyMd    String   @map("body_md") @db.Text
+  snippets  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem? @relation(fields: [problemId], references: [id], onDelete: SetNull)
+  topic   Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("notes")
+}
+
+model Revision {
+  id             String        @id @default(cuid())
+  userId         String        @map("user_id")
+  problemId      String?       @map("problem_id")
+  topicId        String?       @map("topic_id")
+  nextDue        DateTime      @map("next_due")
+  intervalDays   Int           @default(3) @map("interval_days")
+  stage          RevisionStage @default(STAGE_1)
+  lastReviewedAt DateTime?     @map("last_reviewed_at")
+  lapses         Int           @default(0)
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem? @relation("ProblemRevisions", fields: [problemId], references: [id], onDelete: SetNull)
+  topic   Topic?   @relation("TopicRevisions", fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, problemId])
+  @@unique([userId, topicId])
+  @@map("revisions")
+}
+
+// ─── Activity ─────────────────────────────────────────────
+
+model ActivityLog {
+  id      String       @id @default(cuid())
+  userId  String       @map("user_id")
+  type    ActivityType
+  minutes Int          @default(0)
+  date    DateTime     @db.Date
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@map("activity_logs")
+}
+
+model StudySession {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  topicId   String?   @map("topic_id")
+  startedAt DateTime  @default(now()) @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@map("study_sessions")
+}
+
+// ─── KNest (Resources) ───────────────────────────────────
+
+model Resource {
+  id           String         @id @default(cuid())
+  authorId     String         @map("author_id")
+  title        String
+  description  String         @db.Text
+  fileUrl      String         @map("file_url")
+  filePublicId String?        @map("file_public_id")
+  fileType     String         @map("file_type")
+  fileSize     Int            @default(0) @map("file_size")
+  showAuthor   Boolean        @default(true) @map("show_author")
+  views        Int            @default(0)
+  status       ResourceStatus @default(ACTIVE)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  author    User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags      ResourceTag[]
+  votes     ResourceVote[]
+  downloads ResourceDownload[]
+  reports   ResourceReport[]
+
+  // Full-text search vector maintained via Postgres trigger
+  // searchVector Unsupported("tsvector")?
+
+  @@index([authorId])
+  @@index([status])
+  @@map("resources")
+}
+
+model Tag {
+  id   String @id @default(cuid())
+  name String @unique
+
+  resources ResourceTag[]
+
+  @@map("tags")
+}
+
+model ResourceTag {
+  resourceId String @map("resource_id")
+  tagId      String @map("tag_id")
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+  @@map("resource_tags")
+}
+
+model ResourceVote {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  resourceId String    @map("resource_id")
+  value      VoteValue
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@map("resource_votes")
+}
+
+model ResourceDownload {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  resourceId String   @map("resource_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+  @@map("resource_downloads")
+}
+
+model ResourceReport {
+  id         String       @id @default(cuid())
+  reporterId String       @map("reporter_id")
+  resourceId String       @map("resource_id")
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  reporter User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, resourceId])
+  @@map("resource_reports")
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  term      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("search_history")
+}
+
+// ─── System ───────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  payload   Json?
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model ReminderLog {
+  id        String          @id @default(cuid())
+  userId    String          @map("user_id")
+  channel   ReminderChannel
+  date      DateTime        @db.Date
+  sentAt    DateTime        @default(now()) @map("sent_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel, date])
+  @@map("reminder_logs")
+}
+
+model ImportRun {
+  id        String       @id @default(cuid())
+  kind      ImportKind
+  status    ImportStatus @default(RUNNING)
+  stats     Json?
+  errors    Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@map("import_runs")
+}
+

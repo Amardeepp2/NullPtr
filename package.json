@@ -1,0 +1,27 @@
+{
+  "name": "null-pointer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Null Pointer (∅*) — Placement & interview prep platform",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=backend",
+    "dev:worker": "npm run dev:worker --workspace=backend",
+    "dev:web": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "db:migrate": "npm run db:migrate --workspace=backend",
+    "db:seed": "npm run db:seed --workspace=backend",
+    "db:generate": "npm run db:generate --workspace=backend",
+    "import:data": "npm run import:data --workspace=backend"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+
