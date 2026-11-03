@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Legacy secrets (NEVER commit)
+legacy/knest/.env
+legacy/knest/backend/.env
+legacy/knest/backend/config/googleDriveKey.json
+legacy/knest/backend/uploads/
+legacy/knest/frontend/dist/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Coverage
+coverage/
+
+# Prisma
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
+# Uploads (local dev)
+uploads/
+tmp/
+
+# Docker volumes
+pgdata/
+redisdata/
