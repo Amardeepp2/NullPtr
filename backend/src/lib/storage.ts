@@ -133,3 +133,4 @@ export const storageProvider: StorageProvider =
   env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
     ? new CloudinaryStorageProvider()
     : new LocalStorageProvider();
+

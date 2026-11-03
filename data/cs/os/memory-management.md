@@ -21,3 +21,4 @@ When a page referenced by the CPU is not present in physical RAM:
 - **Optimal (OPT / MIN)**: Lowest page fault rate; replaces page that will not be used for longest time (theoretical benchmark).
 - **LRU (Least Recently Used)**: Implemented using hardware counters or stack.
 - **Clock (Second Chance)**: Efficient approximation of LRU using reference bits.
+

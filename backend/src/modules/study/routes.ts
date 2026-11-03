@@ -12,3 +12,4 @@ router.get('/active', studyController.getActive);
 router.get('/totals', studyController.getDailyTotals);
 
 export default router;
+

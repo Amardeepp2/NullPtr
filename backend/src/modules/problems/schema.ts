@@ -20,3 +20,4 @@ export const submitCodeSchema = z.object({
   language: z.enum(['cpp', 'c', 'java', 'python', 'javascript']),
   sourceCode: z.string().min(1, 'Source code cannot be empty').max(65536, 'Code size exceeds 64KB limit'),
 });
+

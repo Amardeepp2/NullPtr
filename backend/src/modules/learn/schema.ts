@@ -11,3 +11,4 @@ export const topicSlugParam = z.object({
 export const topicIdParam = z.object({
   id: z.string().cuid(),
 });
+

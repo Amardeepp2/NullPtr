@@ -46,3 +46,4 @@ export class RemindersController {
 }
 
 export const remindersController = new RemindersController();
+

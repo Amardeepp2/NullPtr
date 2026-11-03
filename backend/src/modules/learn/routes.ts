@@ -11,3 +11,4 @@ router.post('/topics/:id/complete', authenticate, learnController.toggleTopicCom
 router.get('/progress', authenticate, learnController.getUserProgress);
 
 export default router;
+

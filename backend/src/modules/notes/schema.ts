@@ -13,3 +13,4 @@ export const updateNoteSchema = z.object({
   bodyMd: z.string().min(1).optional(),
   snippets: z.record(z.any()).optional(),
 });
+

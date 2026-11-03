@@ -31,3 +31,4 @@ export const voteResourceSchema = z.object({
 export const reportResourceSchema = z.object({
   reason: z.string().min(5, 'Please provide a clear reason for reporting').max(500),
 });
+

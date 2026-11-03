@@ -38,3 +38,4 @@ router.get('/resources/:id', optionalAuth, knestController.getResource);
 router.delete('/resources/:id', authenticate, knestController.deleteResource);
 
 export default router;
+

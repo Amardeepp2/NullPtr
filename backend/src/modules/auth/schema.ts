@@ -66,3 +66,4 @@ export const changePasswordSchema = z.object({
     .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
     .regex(/[0-9]/, 'Must contain at least one number'),
 });
+

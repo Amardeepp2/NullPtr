@@ -47,3 +47,4 @@ export const codeforcesInfoResponseSchema = z.object({
     })
   ),
 });
+

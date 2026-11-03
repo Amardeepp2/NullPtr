@@ -49,3 +49,4 @@ export function startJudgeWorker() {
 
   return worker;
 }
+

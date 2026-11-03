@@ -238,3 +238,4 @@ export const PlatformsPage: React.FC = () => {
     </div>
   );
 };
+

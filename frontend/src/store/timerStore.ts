@@ -73,3 +73,4 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     set((state) => ({ seconds: state.seconds + 1 }));
   },
 }));
+

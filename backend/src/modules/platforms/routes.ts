@@ -12,3 +12,4 @@ router.post('/:platform/sync', platformsController.syncPlatform);
 router.get('/stats', platformsController.getStats);
 
 export default router;
+

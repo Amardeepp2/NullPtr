@@ -335,3 +335,4 @@ The legacy KNest codebase was audited and ported to modern Express 5, TypeScript
 4. **Idempotent Importer**: `import-data.ts` parses CS markdown content and DSA JSON problem descriptors, logging execution metrics to the `ImportRun` table.
 5. **Storage Provider Interface**: Uploads are abstracted behind `StorageProvider`, automatically switching between Cloudinary and local disk storage based on environment variable configuration.
 6. **Graceful Judge0 Fallback**: The Judge0 client supports both RapidAPI and self-hosted modes. If an API key is not configured during offline testing, a local evaluation fallback prevents pipeline interruption.
+

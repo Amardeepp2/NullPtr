@@ -88,3 +88,4 @@ describe('Judge0 Supported Languages', () => {
     expect(SUPPORTED_LANGUAGES.c).toBeDefined();
   });
 });
+

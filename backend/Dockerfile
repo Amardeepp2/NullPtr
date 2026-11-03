@@ -38,3 +38,4 @@ USER appuser
 EXPOSE 4000
 
 CMD ["node", "backend/dist/server.js"]
+

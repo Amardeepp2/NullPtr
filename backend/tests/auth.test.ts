@@ -29,3 +29,4 @@ describe('Auth Password Hashing & Security', () => {
     expect(hash1).toHaveLength(64);
   });
 });
+

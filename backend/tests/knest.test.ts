@@ -41,3 +41,4 @@ describe('KNest Trending & Moderation Logic', () => {
     expect(applyVote('DOWN', 'UP')).toBe('UP'); // Switched
   });
 });
+

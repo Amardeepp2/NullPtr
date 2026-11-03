@@ -214,3 +214,4 @@ export const PracticeListPage: React.FC = () => {
     </div>
   );
 };
+

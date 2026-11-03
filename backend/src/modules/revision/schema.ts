@@ -8,3 +8,4 @@ export const createManualRevisionSchema = z.object({
   problemId: z.string().cuid().optional(),
   topicId: z.string().cuid().optional(),
 });
+

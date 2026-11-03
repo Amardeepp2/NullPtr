@@ -336,3 +336,4 @@ export class PlatformsService {
 }
 
 export const platformsService = new PlatformsService();
+

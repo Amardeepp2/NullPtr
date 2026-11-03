@@ -313,3 +313,4 @@ Deploy two separate services from the repository root pointing to `backend/`:
 | **RapidAPI** | Judge0 CE | 50 submissions/day free | Good for development. In production, host Judge0 on a $5/month VPS. |
 | **Vercel** | Frontend Hosting | 100 GB bandwidth | Ample bandwidth for SPA assets and PWA service worker caching. |
 | **Render** | API & Worker | 750 free instance hours/month | Paid starter plan ($7/mo) recommended to prevent spin-down delays. |
+

@@ -53,3 +53,4 @@ export class RateLimitError extends AppError {
     super(message, 429, 'RATE_LIMIT_EXCEEDED', details);
   }
 }
+

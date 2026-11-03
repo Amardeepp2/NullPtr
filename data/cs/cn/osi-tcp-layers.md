@@ -17,3 +17,4 @@
 | Overhead | High (20-60 byte header) | Low (8 byte header) |
 | Speed | Slower due to flow/congestion control | Fast, minimal latency |
 | Use Cases | Web (HTTP), Email, File transfer | Streaming, Gaming, DNS, VoIP |
+

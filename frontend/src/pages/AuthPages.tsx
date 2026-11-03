@@ -450,3 +450,4 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
     </div>
   );
 };
+

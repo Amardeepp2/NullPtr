@@ -20,3 +20,4 @@ router.patch('/profile', authenticate, authController.updateProfile);
 router.post('/change-password', authenticate, authController.changePassword);
 
 export default router;
+

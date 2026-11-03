@@ -125,3 +125,4 @@ ON "resources" FOR EACH ROW EXECUTE FUNCTION resources_search_trigger();
 -- 4. Create Trigram and Full-Text Search Indexes
 CREATE INDEX IF NOT EXISTS idx_resources_search_vector ON "resources" USING GIN ("search_vector");
 CREATE INDEX IF NOT EXISTS idx_resources_title_trgm ON "resources" USING GIN ("title" gin_trgm_ops);
+

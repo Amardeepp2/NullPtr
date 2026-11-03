@@ -13,3 +13,4 @@ router.post('/telegram/token', remindersController.getTelegramToken);
 router.patch('/preferences', remindersController.updatePreferences);
 
 export default router;
+

@@ -17,3 +17,4 @@ SOLID is an acronym for five design principles intended to make software designs
 
 5. **D - Dependency Inversion Principle (DIP)**:
    High-level modules should not depend on low-level modules; both should depend on abstractions. Abstractions should not depend on details; details should depend on abstractions.
+

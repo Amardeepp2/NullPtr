@@ -15,3 +15,4 @@ For a deadlock to occur, all four conditions must hold simultaneously:
 - **Deadlock Prevention**: Invalidate at least one of the four Coffman conditions.
 - **Deadlock Avoidance**: Banker's Algorithm (safe state evaluation).
 - **Deadlock Detection and Recovery**: Resource Allocation Graph (RAG) cycle detection and process termination / rollback.
+

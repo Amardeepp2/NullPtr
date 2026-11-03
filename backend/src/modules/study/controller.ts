@@ -47,3 +47,4 @@ export class StudyController {
 }
 
 export const studyController = new StudyController();
+
