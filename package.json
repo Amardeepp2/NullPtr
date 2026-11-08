@@ -8,9 +8,11 @@
     "frontend"
   ],
   "scripts": {
-    "dev:api": "npm run dev --workspace=backend",
+    "dev": "npm run dev:all",
+    "dev:all": "concurrently -n \"api,web\" -c \"cyan,magenta\" \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev:api --workspace=backend",
     "dev:worker": "npm run dev:worker --workspace=backend",
-    "dev:web": "npm run dev --workspace=frontend",
+    "dev:web": "npm run dev:web --workspace=frontend",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "npm run lint --workspaces",
@@ -22,6 +24,16 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "overrides": {
+    "monaco-editor": {
+      "dompurify": "3.4.17"
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2"
+    }
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
   }
 }
-

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { api } from '../lib/api';
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { api } from "../lib/api";
 import {
   Code2,
   Search,
@@ -11,24 +11,24 @@ import {
   Sparkles,
   ArrowRight,
   Filter,
-} from 'lucide-react';
+} from "lucide-react";
 
 export const PracticeListPage: React.FC = () => {
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [difficulty, setDifficulty] = useState<string>('');
-  const [status, setStatus] = useState<string>('ALL');
+  const [search, setSearch] = useState("");
+  const [difficulty, setDifficulty] = useState<string>("");
+  const [status, setStatus] = useState<string>("ALL");
 
   const { data, isLoading } = useQuery({
-    queryKey: ['problems', page, search, difficulty, status],
+    queryKey: ["problems", page, search, difficulty, status],
     queryFn: () => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: '15',
+        limit: "15",
         status,
       });
-      if (search) params.set('search', search);
-      if (difficulty) params.set('difficulty', difficulty);
+      if (search) params.set("search", search);
+      if (difficulty) params.set("difficulty", difficulty);
 
       return api.fetchWithAuth<any>(`/problems?${params.toString()}`);
     },
@@ -46,9 +46,7 @@ export const PracticeListPage: React.FC = () => {
             <Code2 className="w-6 h-6 text-cyan-400" />
             <span>DSA Problem Repository</span>
           </h1>
-          <p className="text-xs font-mono text-slate-400 mt-1">
-            Solve in-app with instant Judge0 execution and automated spaced repetition scheduling.
-          </p>
+          <p className="text-xs font-mono text-slate-400 mt-1"></p>
         </div>
       </div>
 
@@ -132,9 +130,9 @@ export const PracticeListPage: React.FC = () => {
                   className="hover:bg-slate-800/30 transition-colors group"
                 >
                   <td className="py-3.5 px-4 text-center">
-                    {problem.userStatus === 'SOLVED' ? (
+                    {problem.userStatus === "SOLVED" ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 mx-auto" />
-                    ) : problem.userStatus === 'ATTEMPTED' ? (
+                    ) : problem.userStatus === "ATTEMPTED" ? (
                       <Clock className="w-4 h-4 text-amber-400 mx-auto" />
                     ) : (
                       <Circle className="w-4 h-4 text-slate-600 mx-auto" />
@@ -163,11 +161,11 @@ export const PracticeListPage: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        problem.difficulty === 'EASY'
-                          ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
-                          : problem.difficulty === 'MEDIUM'
-                          ? 'bg-amber-950/60 text-amber-400 border border-amber-800/40'
-                          : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
+                        problem.difficulty === "EASY"
+                          ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/40"
+                          : problem.difficulty === "MEDIUM"
+                            ? "bg-amber-950/60 text-amber-400 border border-amber-800/40"
+                            : "bg-rose-950/60 text-rose-400 border border-rose-800/40"
                       }`}
                     >
                       {problem.difficulty}
@@ -191,7 +189,9 @@ export const PracticeListPage: React.FC = () => {
         {/* Pagination Bar */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between p-4 border-t border-slate-800 text-xs">
-            <span className="text-slate-400">Page {page} of {totalPages}</span>
+            <span className="text-slate-400">
+              Page {page} of {totalPages}
+            </span>
             <div className="flex gap-2">
               <button
                 disabled={page <= 1}
@@ -214,4 +214,3 @@ export const PracticeListPage: React.FC = () => {
     </div>
   );
 };
-
