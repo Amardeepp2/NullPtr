@@ -45,7 +45,8 @@ Required production environment variables:
 - `APP_URL=https://app.yourdomain.com`
 - `CORS_ORIGINS=https://app.yourdomain.com`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
+- `BREVO_API_KEY` (recommended on Render Free) or `RESEND_API_KEY`, plus `EMAIL_FROM` (falls back to `SMTP_FROM`)
+- Optional SMTP fallback (local dev / hosts allowing ports 25/465/587): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 - Optional: `JUDGE0_URL`, `JUDGE0_API_KEY`, `JUDGE0_MODE`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`
 
 ---

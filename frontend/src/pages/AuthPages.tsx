@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { api } from '../lib/api';
 import { Lock, Mail, User as UserIcon, Building2, KeyRound, AlertCircle, ArrowLeft } from 'lucide-react';
@@ -10,9 +10,17 @@ interface AuthPageProps {
 
 export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { setAuth } = useAuthStore();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(searchParams.get('email') ?? '');
+
+  useEffect(() => {
+    const queryEmail = searchParams.get('email');
+    if (queryEmail && (mode === 'verify' || mode === 'reset')) {
+      setEmail(queryEmail);
+    }
+  }, [searchParams, mode]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [institute, setInstitute] = useState('');
@@ -30,11 +38,16 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
     setIsSubmitting(true);
 
     try {
-      await api.fetchWithAuth('/auth/register', {
+      const data = await api.fetchWithAuth<{ message?: string; emailSent?: boolean }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ email, username, password, institute }),
       });
-      setMessage('Account created! Please enter the 6-digit OTP sent to your email.');
+      if (data.emailSent === false) {
+        setMessage(null);
+        setError(data.message || 'Account created, but we could not send the verification email. Please try Resend Code.');
+      } else {
+        setMessage('Account created! Please enter the 6-digit OTP sent to your email.');
+      }
       navigate(`/verify?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -91,6 +104,8 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
 
   const handleResendOtp = async () => {
     if (resendCooldown > 0) return;
+    setError(null);
+    setMessage(null);
     try {
       await api.fetchWithAuth('/auth/resend-otp', {
         method: 'POST',

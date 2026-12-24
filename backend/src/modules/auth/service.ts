@@ -5,12 +5,14 @@ import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { emailService } from '../../lib/email.js';
 import {
+  AppError,
   BadRequestError,
   ConflictError,
   NotFoundError,
   UnauthorizedError,
   ForbiddenError,
 } from '../../utils/errors.js';
+import { logger } from '../../lib/logger.js';
 import { OtpPurpose, Role } from '@prisma/client';
 
 export class AuthService {
@@ -100,13 +102,19 @@ export class AuthService {
       },
     });
 
-    // Send email asynchronously
-    emailService.sendOtpEmail(user.email, user.username, otp, 'VERIFY').catch(() => {});
+    // Await email dispatch so delivery issues are logged and surfaced clearly
+    const emailSent = await emailService.sendOtpEmail(user.email, user.username, otp, 'VERIFY');
+    if (!emailSent) {
+      logger.warn({ userId: user.id, email: user.email }, 'Registration succeeded but verification email failed to send');
+    }
 
     return {
-      message: 'Registration successful. Please verify your email with the OTP sent.',
+      message: emailSent
+        ? 'Registration successful. Please verify your email with the OTP sent.'
+        : 'Account created, but we could not send the verification email right now. Please try Resend Code in a moment.',
       userId: user.id,
       email: user.email,
+      emailSent,
     };
   }
 
@@ -207,7 +215,14 @@ export class AuthService {
       },
     });
 
-    emailService.sendOtpEmail(user.email, user.username, otp, 'VERIFY').catch(() => {});
+    const emailSent = await emailService.sendOtpEmail(user.email, user.username, otp, 'VERIFY');
+    if (!emailSent) {
+      throw new AppError(
+        'We could not send the verification email right now. Please try again later.',
+        503,
+        'EMAIL_DELIVERY_FAILED'
+      );
+    }
 
     return { message: 'A new verification code has been sent to your email.' };
   }
@@ -354,7 +369,10 @@ export class AuthService {
       },
     });
 
-    emailService.sendOtpEmail(user.email, user.username, otp, 'RESET').catch(() => {});
+    const emailSent = await emailService.sendOtpEmail(user.email, user.username, otp, 'RESET');
+    if (!emailSent) {
+      logger.warn({ userId: user.id, email: user.email }, 'Password reset email failed to send');
+    }
 
     return { message: 'If that email is registered, password reset instructions have been dispatched.' };
   }

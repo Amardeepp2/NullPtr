@@ -6,6 +6,9 @@ dotenv.config();
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), 'backend', '.env') });
 
+const emptyToUndefined = (val: unknown) =>
+  typeof val === 'string' && val.trim() === '' ? undefined : val;
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(4000),
@@ -22,11 +25,15 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   
-  // Email
+  // Email (HTTPS API recommended on Render Free: Brevo / Resend; SMTP fallback)
+  EMAIL_PROVIDER: z.enum(['auto', 'brevo', 'resend', 'smtp']).default('auto'),
+  EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  BREVO_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().default(587),
-  SMTP_USER: z.string().email().optional(),
-  SMTP_PASS: z.string().optional(),
+  SMTP_USER: z.preprocess(emptyToUndefined, z.string().email().optional()),
+  SMTP_PASS: z.preprocess(emptyToUndefined, z.string().optional()),
   SMTP_FROM: z.string().default('Null Pointer <noreply@nullpointer.dev>'),
   
   // Cloudinary

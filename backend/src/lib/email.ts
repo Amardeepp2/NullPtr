@@ -2,43 +2,163 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../config/env.js';
 import { logger } from './logger.js';
 
+type ActiveProvider = 'brevo' | 'resend' | 'smtp' | 'none';
+
+function parseFromAddress(raw: string): { name?: string; email: string } {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(?:"?([^"]*)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    const name = match[1]?.trim();
+    const email = match[2].trim();
+    return name ? { name, email } : { email };
+  }
+  return { email: trimmed };
+}
+
 class EmailService {
+  private provider: ActiveProvider = 'none';
   private transporter: Transporter | null = null;
+  private fromAddress: string;
 
   constructor() {
-    if (env.SMTP_USER && env.SMTP_PASS) {
+    this.fromAddress = (env.EMAIL_FROM || env.SMTP_FROM).trim();
+    this.provider = this.resolveProvider();
+
+    if (this.provider === 'smtp' && env.SMTP_USER && env.SMTP_PASS) {
       this.transporter = nodemailer.createTransport({
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
         secure: env.SMTP_PORT === 465,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 15_000,
         auth: {
           user: env.SMTP_USER,
           pass: env.SMTP_PASS,
         },
       });
+      if (env.NODE_ENV === 'production') {
+        logger.warn(
+          'Email provider is SMTP in production. Hosts like Render Free block outbound SMTP ports (25/465/587). Prefer BREVO_API_KEY or RESEND_API_KEY.'
+        );
+      }
+    }
+
+    if (this.provider === 'none') {
+      if (env.NODE_ENV === 'production') {
+        logger.error('No email provider configured in production. OTP and reminder emails will fail to send.');
+      } else {
+        logger.warn('No email provider configured. Emails will be logged to console in dev mode.');
+      }
     } else {
-      logger.warn('SMTP credentials not provided. Emails will be logged to console in dev mode.');
+      logger.info({ provider: this.provider, from: this.fromAddress }, 'Email provider initialized');
     }
   }
 
+  private resolveProvider(): ActiveProvider {
+    const pref = env.EMAIL_PROVIDER;
+    const hasBrevo = Boolean(env.BREVO_API_KEY);
+    const hasResend = Boolean(env.RESEND_API_KEY);
+    const hasSmtp = Boolean(env.SMTP_USER && env.SMTP_PASS);
+
+    if (pref === 'brevo') return hasBrevo ? 'brevo' : 'none';
+    if (pref === 'resend') return hasResend ? 'resend' : 'none';
+    if (pref === 'smtp') return hasSmtp ? 'smtp' : 'none';
+
+    // auto: prefer HTTPS APIs over SMTP
+    if (hasBrevo) return 'brevo';
+    if (hasResend) return 'resend';
+    if (hasSmtp) return 'smtp';
+    return 'none';
+  }
+
+  private async sendViaBrevo(to: string, subject: string, text: string, html: string): Promise<boolean> {
+    const sender = parseFromAddress(this.fromAddress);
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY!.trim(),
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      logger.error({ provider: 'brevo', status: res.status, body, to, subject }, 'Failed to send email via Brevo');
+      return false;
+    }
+
+    logger.info({ provider: 'brevo', to, subject }, 'Email sent successfully');
+    return true;
+  }
+
+  private async sendViaResend(to: string, subject: string, text: string, html: string): Promise<boolean> {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY!.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: this.fromAddress,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      logger.error({ provider: 'resend', status: res.status, body, to, subject }, 'Failed to send email via Resend');
+      return false;
+    }
+
+    logger.info({ provider: 'resend', to, subject }, 'Email sent successfully');
+    return true;
+  }
+
   async sendMail(to: string, subject: string, text: string, html: string): Promise<boolean> {
-    if (!this.transporter) {
+    if (this.provider === 'none') {
+      if (env.NODE_ENV === 'production') {
+        logger.error({ to, subject }, 'Email skipped: no email provider configured in production');
+        return false;
+      }
       logger.info({ to, subject, text }, '📧 [DEV EMAIL SIMULATION]');
       return true;
     }
 
     try {
-      await this.transporter.sendMail({
-        from: env.SMTP_FROM,
-        to,
-        subject,
-        text,
-        html,
-      });
-      logger.info({ to, subject }, 'Email sent successfully');
-      return true;
+      if (this.provider === 'brevo') {
+        return await this.sendViaBrevo(to, subject, text, html);
+      }
+      if (this.provider === 'resend') {
+        return await this.sendViaResend(to, subject, text, html);
+      }
+      if (this.provider === 'smtp' && this.transporter) {
+        await this.transporter.sendMail({
+          from: this.fromAddress,
+          to,
+          subject,
+          text,
+          html,
+        });
+        logger.info({ provider: 'smtp', to, subject }, 'Email sent successfully');
+        return true;
+      }
+      return false;
     } catch (err) {
-      logger.error({ err, to, subject }, 'Failed to send email');
+      logger.error({ err, provider: this.provider, to, subject }, 'Failed to send email');
       return false;
     }
   }
