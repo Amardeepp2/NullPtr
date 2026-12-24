@@ -46,7 +46,9 @@ export const PracticeListPage: React.FC = () => {
             <Code2 className="w-6 h-6 text-cyan-400" />
             <span>DSA Problem Repository</span>
           </h1>
-          <p className="text-xs font-mono text-slate-400 mt-1"></p>
+          <p className="text-xs font-mono text-slate-400 mt-1">
+            Practice curated DSA problems across arrays, dynamic programming, and trees.
+          </p>
         </div>
       </div>
 

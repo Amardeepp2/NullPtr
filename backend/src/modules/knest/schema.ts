@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { VoteValue } from '@prisma/client';
 
 export const listResourcesQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),

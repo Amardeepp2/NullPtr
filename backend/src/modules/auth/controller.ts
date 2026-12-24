@@ -14,11 +14,19 @@ import { prisma } from '../../config/database.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../../utils/errors.js';
 import bcrypt from 'bcrypt';
 
+const isProd = process.env.NODE_ENV === 'production';
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
+  secure: isProd,
+  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+};
+
+const CLEAR_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
 };
 
 export class AuthController {
@@ -93,7 +101,7 @@ export class AuthController {
         accessToken: result.accessToken,
       });
     } catch (err) {
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS);
       next(err);
     }
   }
@@ -102,7 +110,7 @@ export class AuthController {
     try {
       const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
       await authService.logout(refreshToken);
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS);
       res.json({ message: 'Logged out successfully' });
     } catch (err) {
       next(err);
@@ -113,7 +121,7 @@ export class AuthController {
     try {
       if (!req.user) throw new UnauthorizedError();
       await authService.logoutAll(req.user.id);
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS);
       res.json({ message: 'All active sessions have been revoked' });
     } catch (err) {
       next(err);

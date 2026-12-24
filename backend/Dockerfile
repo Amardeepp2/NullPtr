@@ -5,13 +5,15 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy root & backend package files
+# Copy root & workspace package manifests
 COPY package.json package-lock.json* ./
 COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
 RUN npm ci
 
-# Copy backend source & prisma
+# Copy backend source, prisma, and seed content
 COPY backend/ ./backend/
+COPY data/ ./data/
 WORKDIR /app/backend
 
 # Generate Prisma Client & Build

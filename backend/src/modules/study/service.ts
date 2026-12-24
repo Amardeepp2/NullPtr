@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database.js';
-import { NotFoundError, BadRequestError } from '../../utils/errors.js';
+import { BadRequestError } from '../../utils/errors.js';
 
 export class StudyService {
   async startSession(userId: string, topicId?: string) {

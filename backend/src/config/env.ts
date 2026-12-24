@@ -41,6 +41,7 @@ const envSchema = z.object({
   
   // Telegram
   TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_BOT_USERNAME: z.string().optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
   
   // CORS

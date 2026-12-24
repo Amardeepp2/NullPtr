@@ -4,7 +4,6 @@ import { env } from '../../config/env.js';
 import { emailService } from '../../lib/email.js';
 import { logger } from '../../lib/logger.js';
 import { ReminderChannel } from '@prisma/client';
-import { NotFoundError, BadRequestError } from '../../utils/errors.js';
 
 export class RemindersService {
   /**
@@ -25,7 +24,7 @@ export class RemindersService {
       },
     });
 
-    const botUsername = env.TELEGRAM_BOT_TOKEN ? 'NullPointerBot' : 'MockBot';
+    const botUsername = env.TELEGRAM_BOT_USERNAME || (env.TELEGRAM_BOT_TOKEN ? 'NullPointerBot' : 'MockBot');
     const deepLink = `https://t.me/${botUsername}?start=${rawToken}`;
 
     return {
@@ -124,7 +123,7 @@ export class RemindersService {
 
           await this.sendTelegramMessage(
             chatId,
-            `👋 *Null Pointer (∅\\*) Connected!*\\n\\nWelcome, *${linkRecord.user.username}*! Your Telegram account has been linked successfully. You will receive daily streak reminders before midnight if no solves are detected.\\n\\nAvailable commands:\\n/stats - View your current stats\\n/due - Check due spaced revisions\\n/mute - Toggle notifications`
+            `👋 *Null Pointer (∅\\*) Connected!*\n\nWelcome, *${linkRecord.user.username}*! Your Telegram account has been linked successfully. You will receive daily streak reminders before midnight if no solves are detected.\n\nAvailable commands:\n/stats - View your current stats\n/due - Check due spaced revisions\n/mute - Toggle notifications`
           );
           return { ok: true };
         }
@@ -158,7 +157,7 @@ export class RemindersService {
       });
       await this.sendTelegramMessage(
         chatId,
-        `📊 *Your Null Pointer Stats*\\n\\n👤 User: *${link.user.username}*\\n✅ In-App Solves: *${solvesCount}*\\n🔗 Web App: ${env.APP_URL}/dashboard`
+        `📊 *Your Null Pointer Stats*\n\n👤 User: *${link.user.username}*\n✅ In-App Solves: *${solvesCount}*\n🔗 Web App: ${env.APP_URL}/dashboard`
       );
       return { ok: true };
     }
@@ -170,7 +169,7 @@ export class RemindersService {
       });
       await this.sendTelegramMessage(
         chatId,
-        `📚 *Revisions Due*: *${dueCount}* topic(s)/problem(s) waiting for review today.\\n\\nReview now: ${env.APP_URL}/revision`
+        `📚 *Revisions Due*: *${dueCount}* topic(s)/problem(s) waiting for review today.\n\nReview now: ${env.APP_URL}/revision`
       );
       return { ok: true };
     }
@@ -291,7 +290,7 @@ export class RemindersService {
           if (!alreadyLogged) {
             await this.sendTelegramMessage(
               user.telegramLink.chatId,
-              `⚠️ *Don't break your streak, ${user.username}!*\\n\\nZero accepted solves detected today. Solve at least one problem before midnight:\\n${env.APP_URL}/practice`
+              `⚠️ *Don't break your streak, ${user.username}!*\n\nZero accepted solves detected today. Solve at least one problem before midnight:\n${env.APP_URL}/practice`
             );
             await prisma.reminderLog.create({
               data: {

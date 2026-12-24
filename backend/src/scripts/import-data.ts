@@ -39,7 +39,9 @@ async function importCsContent(dataDir: string, report: ValidationReport) {
     },
   });
 
-  const subjectFolders = fs.readdirSync(csDir, { withFileTypes: true });
+  const subjectFolders = fs
+    .readdirSync(csDir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   let subjectOrder = 1;
   for (const entry of subjectFolders) {
@@ -57,12 +59,13 @@ async function importCsContent(dataDir: string, report: ValidationReport) {
         slug: subjectSlug,
         title: subjectTitle,
         trackId: csTrack.id,
-        order: subjectOrder++,
+        order: subjectOrder,
       },
     });
+    subjectOrder++;
 
     const subjectPath = path.join(csDir, entry.name);
-    const files = fs.readdirSync(subjectPath);
+    const files = fs.readdirSync(subjectPath).sort((a, b) => a.localeCompare(b));
 
     let topicOrder = 1;
     for (const file of files) {
@@ -92,11 +95,12 @@ async function importCsContent(dataDir: string, report: ValidationReport) {
           create: {
             slug: topicSlug,
             title: topicTitle,
-            order: topicOrder++,
+            order: topicOrder,
             contentMd: rawContent,
             subjectId: subject.id,
           },
         });
+        topicOrder++;
 
         report.csTopicsImported++;
       } catch (err: unknown) {
@@ -159,9 +163,23 @@ async function importDsaProblems(dataDir: string, report: ValidationReport) {
     });
 
     const catPath = path.join(dsaDir, catEntry.name);
+    const guidePath = path.join(catPath, 'README.md');
+    if (fs.existsSync(guidePath)) {
+      const guideContent = fs.readFileSync(guidePath, 'utf-8');
+      const guideTitleMatch = guideContent.match(/^#\s+(.+)$/m);
+      await prisma.topic.update({
+        where: { id: topic.id },
+        data: {
+          title: guideTitleMatch ? guideTitleMatch[1].trim() : topicTitle,
+          contentMd: guideContent,
+        },
+      });
+    }
+
     const files = fs.readdirSync(catPath);
 
     for (const file of files) {
+      if (file === 'README.md') continue;
       const filePath = path.join(catPath, file);
 
       try {

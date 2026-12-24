@@ -15,7 +15,6 @@ import {
   BadRequestError,
   ConflictError,
 } from '../../utils/errors.js';
-import { logger } from '../../lib/logger.js';
 
 export class KnestService {
   /**

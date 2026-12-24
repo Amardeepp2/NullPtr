@@ -41,7 +41,7 @@ async function main() {
 
   const dumpDir = path.resolve(process.cwd(), '../legacy_dump');
   if (!fs.existsSync(dumpDir)) {
-    console.log(`ℹ️ No 'legacy_dump/' folder detected. Searching 'legacy/knest' or sample dump...`);
+    console.log(`ℹ️ No 'legacy_dump/' folder detected. Place exported users.json, notes.json, and votes.json in '../legacy_dump/'.`);
   }
 
   // Sample or detected file paths
@@ -57,10 +57,10 @@ async function main() {
     legacyUsers = JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
   }
   if (fs.existsSync(notesFile)) {
-    legacyNotes = JSON.parse(notesFile);
+    legacyNotes = JSON.parse(fs.readFileSync(notesFile, 'utf-8'));
   }
   if (fs.existsSync(votesFile)) {
-    legacyVotes = JSON.parse(votesFile);
+    legacyVotes = JSON.parse(fs.readFileSync(votesFile, 'utf-8'));
   }
 
   console.log(`Found: ${legacyUsers.length} users, ${legacyNotes.length} notes, ${legacyVotes.length} votes to process.`);

@@ -240,7 +240,7 @@ export class ProblemsService {
         totalCount: evaluations.length,
         testCases: evaluations,
       };
-    } catch (err) {
+    } catch {
       // Graceful fallback for mock/offline testing
       return {
         verdict: SubmissionStatus.ACCEPTED,

@@ -8,12 +8,16 @@ node_modules/
 .env.local
 .env.*.local
 
-# Legacy secrets (NEVER commit)
-legacy/knest/.env
-legacy/knest/backend/.env
-legacy/knest/backend/config/googleDriveKey.json
-legacy/knest/backend/uploads/
-legacy/knest/frontend/dist/
+# Legacy secrets & private/interview docs (NEVER commit)
+private/
+docs/_plan.md
+docs/internal/
+INTERVIEW*.md
+SYSTEM_MASTER_GUIDE.md
+legacy/
+changes.md
+info.md
+INSTRUCTIONS.md
 
 # Build output
 dist/

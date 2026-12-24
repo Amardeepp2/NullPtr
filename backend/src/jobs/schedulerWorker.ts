@@ -4,7 +4,6 @@ import { remindersService } from '../modules/reminders/service.js';
 import { platformsService } from '../modules/platforms/service.js';
 import { prisma } from '../config/database.js';
 import { logger } from '../lib/logger.js';
-import { Platform } from '@prisma/client';
 
 export const SCHEDULER_QUEUE_NAME = 'nullpointer-scheduler';
 
