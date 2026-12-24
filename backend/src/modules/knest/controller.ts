@@ -1,4 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { Readable } from 'stream';
+import type { ReadableStream as NodeReadableStream } from 'stream/web';
 import { knestService } from './service.js';
 import {
   listResourcesQuerySchema,
@@ -48,7 +52,52 @@ export class KnestController {
     try {
       const id = getParam(req.params.id);
       const result = await knestService.downloadResource(id, req.user?.id);
-      res.redirect(result.downloadUrl);
+
+      const asciiName = Array.from(result.fileName)
+        .map((ch) => (ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) <= 126 && ch !== '"' ? ch : '_'))
+        .join('');
+      const encodedName = encodeURIComponent(result.fileName);
+      res.setHeader('Content-Type', result.fileType || 'application/octet-stream');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`
+      );
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+
+      // Serve directly from local disk if stored locally (dev fallback)
+      if (result.filePublicId && !result.downloadUrl.includes('cloudinary.com')) {
+        const localPath = path.join(process.cwd(), 'uploads', path.basename(result.filePublicId));
+        if (fs.existsSync(localPath)) {
+          fs.createReadStream(localPath).pipe(res);
+          return;
+        }
+      }
+
+      // Proxy remote file (e.g. Cloudinary) so the browser saves it with the proper filename & extension
+      const upstream = await fetch(result.downloadUrl, {
+        signal: AbortSignal.timeout(20_000),
+      });
+
+      if (!upstream.ok || !upstream.body) {
+        res.removeHeader('Content-Disposition');
+        res.redirect(result.downloadUrl);
+        return;
+      }
+
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+
+      const stream = Readable.fromWeb(upstream.body as unknown as NodeReadableStream);
+      stream.on('error', (streamErr) => {
+        if (!res.headersSent) {
+          next(streamErr);
+        } else {
+          res.destroy(streamErr);
+        }
+      });
+      stream.pipe(res);
     } catch (err) {
       next(err);
     }

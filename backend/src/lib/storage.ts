@@ -29,17 +29,28 @@ export class CloudinaryStorageProvider implements StorageProvider {
     }
   }
 
-  async uploadFile(filePath: string, _originalName: string, mimeType: string): Promise<UploadResult> {
+  async uploadFile(filePath: string, originalName: string, mimeType: string): Promise<UploadResult> {
     try {
       const isImage = mimeType.startsWith('image/');
       const resourceType = isImage ? 'image' : 'raw';
+
+      const ext = path.extname(originalName).toLowerCase();
+      const safeBase =
+        path
+          .basename(originalName, ext)
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .replace(/_+/g, '_')
+          .replace(/^_|_$/g, '')
+          .slice(0, 60) || 'resource';
+      // Cloudinary preserves the extension for `raw` resources only when included in public_id
+      const publicId = resourceType === 'raw' ? `${safeBase}_${Date.now()}${ext}` : `${safeBase}_${Date.now()}`;
 
       const stats = fs.statSync(filePath);
       const result: UploadApiResponse = await cloudinary.uploader.upload(filePath, {
         folder: 'nullpointer_knest',
         resource_type: resourceType,
-        use_filename: true,
-        unique_filename: true,
+        public_id: publicId,
+        overwrite: false,
       });
 
       // Cleanup local temp file after upload

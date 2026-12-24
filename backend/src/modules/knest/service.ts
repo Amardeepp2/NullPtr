@@ -371,9 +371,42 @@ export class KnestService {
 
     const downloadUrl = await storageProvider.getDownloadUrl(resource.fileUrl, resource.filePublicId || undefined);
 
+    const mimeToExt: Record<string, string> = {
+      'application/pdf': '.pdf',
+      'application/vnd.ms-powerpoint': '.ppt',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+      'image/png': '.png',
+      'image/jpeg': '.jpg',
+      'application/zip': '.zip',
+      'application/x-zip-compressed': '.zip',
+    };
+
+    let ext = mimeToExt[resource.fileType] || '';
+    if (!ext) {
+      try {
+        const urlExt = new URL(resource.fileUrl).pathname.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0];
+        if (urlExt) ext = urlExt.toLowerCase();
+      } catch {
+        // Ignore malformed URL
+      }
+    }
+
+    const baseName =
+      Array.from(resource.title)
+        .filter((ch) => ch.charCodeAt(0) >= 32 && !'<>:"/\\|?*'.includes(ch))
+        .join('')
+        .trim()
+        .replace(/\s+/g, '_')
+        .slice(0, 80) || 'material';
+    const fileName = ext && !baseName.toLowerCase().endsWith(ext) ? `${baseName}${ext}` : baseName;
+
     return {
       downloadUrl,
-      fileName: resource.title,
+      fileName,
+      fileType: resource.fileType || 'application/octet-stream',
+      filePublicId: resource.filePublicId || undefined,
     };
   }
 

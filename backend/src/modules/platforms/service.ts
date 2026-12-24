@@ -2,6 +2,7 @@ import { prisma } from '../../config/database.js';
 import { Platform, SyncStatus, Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 import { logger } from '../../lib/logger.js';
+import { dashboardService } from '../dashboard/service.js';
 import { leetCodeGqlResponseSchema, codeforcesInfoResponseSchema } from './schema.js';
 
 export interface PlatformSyncResult {
@@ -230,6 +231,9 @@ export class PlatformsService {
     // Save recent solves
     await this.persistSolves(userId, platform, stats.recentSolves);
 
+    // Ensure dashboard solved counts reflect the newly linked platform immediately
+    await dashboardService.invalidateCache(userId);
+
     return account;
   }
 
@@ -237,6 +241,7 @@ export class PlatformsService {
     await prisma.platformAccount.deleteMany({
       where: { userId, platform },
     });
+    await dashboardService.invalidateCache(userId);
     return { message: `Unlinked ${platform} account successfully` };
   }
 
@@ -263,6 +268,7 @@ export class PlatformsService {
       });
 
       await this.persistSolves(userId, platform, stats.recentSolves);
+      await dashboardService.invalidateCache(userId);
 
       return {
         platform,
