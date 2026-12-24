@@ -130,6 +130,16 @@ app.use('/api/v1/knest', knestRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 
+// JSON 404 handler (prevents raw Express HTML error pages)
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    error: {
+      code: 'NOT_FOUND',
+      message: `API endpoint not found (${req.method} ${req.path}).`,
+    },
+  });
+});
+
 // Central error handler
 app.use(errorHandler);
 
