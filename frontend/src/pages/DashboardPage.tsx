@@ -46,18 +46,22 @@ export const DashboardPage: React.FC = () => {
   const streak = summary?.streak || { current: 0, longest: 0, isActiveToday: false };
   const revision = summary?.revision || { dueCount: 0 };
   const study = summary?.study || { totalMinutesToday: 0, totalMinutesWeek: 0 };
-  const heatmap = summary?.heatmap || [];
+  const heatmap: Array<{ date: string; count: number }> = summary?.heatmap || [];
+  const weeklyData: Array<{ day: string; date: string; minutes: number }> =
+    summary?.weeklyActivity || [];
 
-  // Mock study distribution chart data
-  const weeklyData = [
-    { day: 'Mon', minutes: 45 },
-    { day: 'Tue', minutes: 60 },
-    { day: 'Wed', minutes: 30 },
-    { day: 'Thu', minutes: 90 },
-    { day: 'Fri', minutes: study.totalMinutesToday || 50 },
-    { day: 'Sat', minutes: 120 },
-    { day: 'Sun', minutes: 75 },
-  ];
+  // Map real activity dates -> count for the 365-day heatmap
+  const heatmapMap = new Map<string, number>();
+  for (const entry of heatmap) {
+    heatmapMap.set(entry.date, entry.count);
+  }
+
+  const heatmapDays = Array.from({ length: 52 * 7 }).map((_, i) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - (52 * 7 - 1 - i));
+    const dateStr = d.toISOString().split('T')[0];
+    return { date: dateStr, count: heatmapMap.get(dateStr) || 0 };
+  });
 
   return (
     <div className="space-y-8">
@@ -247,19 +251,20 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80 overflow-x-auto">
-          {Array.from({ length: 52 * 7 }).map((_, i) => {
-            const hasActivity = i % 3 === 0 || i % 7 === 0;
+          {heatmapDays.map((day) => {
+            const colorClass =
+              day.count >= 4
+                ? 'bg-cyan-300'
+                : day.count >= 2
+                ? 'bg-cyan-500'
+                : day.count >= 1
+                ? 'bg-cyan-800'
+                : 'bg-slate-900';
             return (
               <div
-                key={i}
-                title={`Day ${i + 1}`}
-                className={`w-3 h-3 rounded-xs transition-colors ${
-                  hasActivity
-                    ? i % 7 === 0
-                      ? 'bg-cyan-400'
-                      : 'bg-cyan-800'
-                    : 'bg-slate-900'
-                }`}
+                key={day.date}
+                title={`${day.date}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                className={`w-3 h-3 rounded-xs transition-colors ${colorClass}`}
               />
             );
           })}

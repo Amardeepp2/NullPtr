@@ -117,7 +117,7 @@ export class CodeforcesAdapter implements PlatformAdapter {
         fetch(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`, {
           signal: controller.signal,
         }),
-        fetch(`https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=25`, {
+        fetch(`https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=10000`, {
           signal: controller.signal,
         }),
       ]);
@@ -135,7 +135,8 @@ export class CodeforcesAdapter implements PlatformAdapter {
 
       const userInfo = parsedInfo.data.result[0];
 
-      // Extract unique accepted solves
+      // Extract ALL unique accepted solves for accurate total count, keep latest 25 for recentSolves
+      const uniqueSolvedIds = new Set<string>();
       const recentSolves: PlatformSyncResult['recentSolves'] = [];
       if (statusRes.ok) {
         const rawStatus = (await statusRes.json()) as {
@@ -151,13 +152,16 @@ export class CodeforcesAdapter implements PlatformAdapter {
           const accepted = rawStatus.result.filter((s) => s.verdict === 'OK');
           for (const sub of accepted) {
             const externalId = `${sub.problem.contestId || 0}-${sub.problem.index}`;
-            if (!recentSolves.some((r) => r.externalId === externalId)) {
-              recentSolves.push({
-                externalId,
-                title: sub.problem.name,
-                solvedAt: new Date(sub.creationTimeSeconds * 1000),
-                difficulty: sub.problem.rating ? `${sub.problem.rating}` : undefined,
-              });
+            if (!uniqueSolvedIds.has(externalId)) {
+              uniqueSolvedIds.add(externalId);
+              if (recentSolves.length < 25) {
+                recentSolves.push({
+                  externalId,
+                  title: sub.problem.name,
+                  solvedAt: new Date(sub.creationTimeSeconds * 1000),
+                  difficulty: sub.problem.rating ? `${sub.problem.rating}` : undefined,
+                });
+              }
             }
           }
         }
@@ -166,7 +170,7 @@ export class CodeforcesAdapter implements PlatformAdapter {
       return {
         platform: Platform.CODEFORCES,
         handle,
-        totalSolved: recentSolves.length,
+        totalSolved: uniqueSolvedIds.size,
         rating: userInfo.rating,
         rank: userInfo.rank,
         recentSolves,

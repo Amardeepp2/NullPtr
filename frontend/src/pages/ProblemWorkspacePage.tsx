@@ -42,6 +42,7 @@ export const ProblemWorkspacePage: React.FC = () => {
   const [activeTestIndex, setActiveTestIndex] = useState(0);
   const [runResult, setRunResult] = useState<any>(null);
   const [submissionResult, setSubmissionResult] = useState<any>(null);
+  const [execError, setExecError] = useState<string | null>(null);
   const [consoleOpen, setConsoleOpen] = useState(true);
 
   // Fetch problem details
@@ -57,6 +58,13 @@ export const ProblemWorkspacePage: React.FC = () => {
     enabled: !!slug,
   });
 
+  // Fetch user's submission history when Submissions tab is active
+  const { data: submissions, isLoading: isSubmissionsLoading } = useQuery({
+    queryKey: ['problem-submissions', problem?.id],
+    queryFn: () => api.fetchWithAuth<any[]>(`/problems/${problem.id}/submissions`),
+    enabled: !!problem?.id && activeTab === 'submissions',
+  });
+
   // Run Code Mutation
   const runMutation = useMutation({
     mutationFn: () =>
@@ -65,8 +73,15 @@ export const ProblemWorkspacePage: React.FC = () => {
         body: JSON.stringify({ language, sourceCode }),
       }),
     onSuccess: (data) => {
+      setExecError(null);
       setRunResult(data);
       setSubmissionResult(null);
+      setConsoleOpen(true);
+    },
+    onError: (err: any) => {
+      setRunResult(null);
+      setSubmissionResult(null);
+      setExecError(err.message || 'Failed to execute code');
       setConsoleOpen(true);
     },
   });
@@ -79,25 +94,43 @@ export const ProblemWorkspacePage: React.FC = () => {
         body: JSON.stringify({ language, sourceCode }),
       }),
     onSuccess: (data) => {
+      setExecError(null);
       setSubmissionResult(data);
       setRunResult(null);
       setConsoleOpen(true);
       queryClient.invalidateQueries({ queryKey: ['problem', slug] });
+      queryClient.invalidateQueries({ queryKey: ['problem-submissions', problem.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    },
+    onError: (err: any) => {
+      setRunResult(null);
+      setSubmissionResult(null);
+      setExecError(err.message || 'Failed to submit code');
+      setConsoleOpen(true);
     },
   });
 
-  // Save Note Mutation
+  // Save Note Mutation (update existing note instead of duplicating)
   const noteMutation = useMutation({
-    mutationFn: () =>
-      api.fetchWithAuth('/notes', {
+    mutationFn: () => {
+      if (problem.userNote?.id) {
+        return api.fetchWithAuth(`/notes/${problem.userNote.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            title: problem.userNote.title || `Notes: ${problem.title}`,
+            bodyMd: noteBody,
+          }),
+        });
+      }
+      return api.fetchWithAuth('/notes', {
         method: 'POST',
         body: JSON.stringify({
           title: `Notes: ${problem.title}`,
           bodyMd: noteBody,
           problemId: problem.id,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['problem', slug] });
     },
@@ -216,6 +249,17 @@ export const ProblemWorkspacePage: React.FC = () => {
               <FileText className="w-3.5 h-3.5" />
               <span>Personal Notes</span>
             </button>
+            <button
+              onClick={() => setActiveTab('submissions')}
+              className={`px-4 py-2.5 border-b-2 font-medium transition-colors flex items-center gap-1.5 ${
+                activeTab === 'submissions'
+                  ? 'border-cyan-400 text-cyan-400'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Submissions</span>
+            </button>
           </div>
 
           {/* Tab Content */}
@@ -281,6 +325,44 @@ export const ProblemWorkspacePage: React.FC = () => {
                 </button>
               </div>
             )}
+
+            {activeTab === 'submissions' && (
+              <div className="space-y-3 font-mono">
+                {isSubmissionsLoading ? (
+                  <p className="text-slate-500 text-xs">Loading submissions...</p>
+                ) : !submissions || submissions.length === 0 ? (
+                  <p className="text-slate-500 text-xs">
+                    No submissions yet. Sign in and submit your solution to see history here.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {submissions.map((sub: any) => (
+                      <div
+                        key={sub.id}
+                        className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <span
+                            className={`font-bold ${
+                              sub.status === 'ACCEPTED' ? 'text-emerald-400' : 'text-rose-400'
+                            }`}
+                          >
+                            {sub.status}
+                          </span>
+                          <div className="text-[11px] text-slate-400">
+                            {sub.language} • {sub.passedCount}/{sub.totalCount} passed
+                            {sub.runtimeMs != null ? ` • ${sub.runtimeMs}ms` : ''}
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-slate-500">
+                          {new Date(sub.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -334,6 +416,12 @@ export const ProblemWorkspacePage: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {execError && (
+                <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-900/60 text-rose-300 text-xs">
+                  {execError}
+                </div>
+              )}
 
               {/* Test Case Evaluation Tabs */}
               {(runResult?.testCases || submissionResult?.evaluations) && (

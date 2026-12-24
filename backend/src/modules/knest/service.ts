@@ -71,17 +71,15 @@ export class KnestService {
       ];
     }
 
-    let orderBy: Prisma.ResourceOrderByWithRelationInput = { createdAt: 'desc' };
-    if (sort === 'top') {
-      orderBy = { views: 'desc' };
-    }
+    const orderBy: Prisma.ResourceOrderByWithRelationInput = { createdAt: 'desc' };
+    const paginateInDb = sort === 'newest';
 
     const [total, resources] = await Promise.all([
       prisma.resource.count({ where }),
       prisma.resource.findMany({
         where,
-        skip,
-        take: limit,
+        skip: paginateInDb ? skip : 0,
+        take: paginateInDb ? limit : 500,
         orderBy,
         select: {
           id: true,
@@ -155,15 +153,17 @@ export class KnestService {
     if (sort === 'trending') {
       items.sort((a, b) => b.trendingScore - a.trendingScore);
     } else if (sort === 'top') {
-      items.sort((a, b) => b.netScore - a.netScore);
+      items.sort((a, b) => b.netScore - a.netScore || b.views - a.views);
     }
+
+    const pagedItems = paginateInDb ? items : items.slice(skip, skip + limit);
 
     return {
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
-      items,
+      items: pagedItems,
     };
   }
 

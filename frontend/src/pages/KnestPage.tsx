@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { api, API_BASE } from '../lib/api';
 import {
   Share2,
   Upload,
@@ -539,7 +539,7 @@ const ResourceCard: React.FC<{
 
         {/* Download Button */}
         <a
-          href={`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1'}/knest/download/${resource.id}`}
+          href={`${API_BASE}/knest/download/${resource.id}`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-slate-100 font-semibold transition-colors"

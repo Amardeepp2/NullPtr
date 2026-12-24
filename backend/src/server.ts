@@ -15,6 +15,7 @@ import { redis } from './config/redis.js';
 import { swaggerSpec } from './lib/swagger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { globalLimiter } from './middleware/rateLimiter.js';
+import { ForbiddenError } from './utils/errors.js';
 
 // Route imports
 import authRoutes from './modules/auth/routes.js';
@@ -63,21 +64,24 @@ app.use(
   })
 );
 
-// CORS Allowlist
-const allowedOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
+// CORS Allowlist (strip trailing slashes so exact origin checks always match)
+const allowedOrigins = env.CORS_ORIGINS.split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
+      const normalizedOrigin = origin.replace(/\/+$/, '');
       if (
-        allowedOrigins.includes(origin) ||
+        allowedOrigins.includes(normalizedOrigin) ||
         allowedOrigins.includes('*') ||
-        (env.NODE_ENV === 'development' && (/^http:\/\/localhost:\d+$/.test(origin) || /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)))
+        (env.NODE_ENV === 'development' && (/^http:\/\/localhost:\d+$/.test(normalizedOrigin) || /^http:\/\/127\.0\.0\.1:\d+$/.test(normalizedOrigin)))
       ) {
         return callback(null, true);
       }
-      return callback(new Error('CORS origin not allowed by policy'));
+      return callback(new ForbiddenError(`Origin '${origin}' is not allowed by CORS policy`, 'CORS_FORBIDDEN'));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -98,7 +102,16 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Global Rate Limiter
 app.use(globalLimiter);
 
-// ─── Health Checks (Root & Versioned) ─────────────────────
+// ─── Root Info & Health Checks ─────────────────────────────
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    name: 'Null Pointer (∅*) API',
+    status: 'UP',
+    health: '/health',
+    ready: '/ready',
+    docs: '/api/docs',
+  });
+});
 app.use('/', healthRoutes);
 app.use('/api/v1', healthRoutes);
 

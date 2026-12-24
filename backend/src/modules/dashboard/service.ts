@@ -27,6 +27,11 @@ export interface DashboardSummary {
     totalMinutesToday: number;
     totalMinutesWeek: number;
   };
+  weeklyActivity: Array<{
+    day: string;
+    date: string;
+    minutes: number;
+  }>;
   heatmap: Array<{
     date: string;
     count: number;
@@ -112,6 +117,7 @@ export class DashboardService {
 
     // Group activities by date string YYYY-MM-DD
     const dateCounts: Record<string, number> = {};
+    const dateMinutes: Record<string, number> = {};
     let minutesToday = 0;
     let minutesWeek = 0;
 
@@ -122,6 +128,7 @@ export class DashboardService {
     for (const act of activities) {
       const dStr = act.date.toISOString().split('T')[0];
       dateCounts[dStr] = (dateCounts[dStr] || 0) + 1;
+      dateMinutes[dStr] = (dateMinutes[dStr] || 0) + act.minutes;
 
       if (dStr === todayStr) {
         minutesToday += act.minutes;
@@ -129,6 +136,20 @@ export class DashboardService {
       if (act.date >= sevenDaysAgo) {
         minutesWeek += act.minutes;
       }
+    }
+
+    // Build real last-7-days activity array (oldest -> today)
+    const weeklyActivity: Array<{ day: string; date: string; minutes: number }> = [];
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - offset);
+      const dStr = d.toISOString().split('T')[0];
+      weeklyActivity.push({
+        day: dayLabels[d.getUTCDay()],
+        date: dStr,
+        minutes: dateMinutes[dStr] || 0,
+      });
     }
 
     // Calculate Streaks
@@ -196,6 +217,7 @@ export class DashboardService {
         totalMinutesToday: minutesToday,
         totalMinutesWeek: minutesWeek,
       },
+      weeklyActivity,
       heatmap,
     };
 

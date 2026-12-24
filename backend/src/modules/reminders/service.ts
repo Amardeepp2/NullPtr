@@ -3,6 +3,7 @@ import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { emailService } from '../../lib/email.js';
 import { logger } from '../../lib/logger.js';
+import { dashboardService } from '../dashboard/service.js';
 import { ReminderChannel } from '@prisma/client';
 
 export class RemindersService {
@@ -263,7 +264,12 @@ export class RemindersService {
           });
 
           if (!alreadyLogged) {
-            await emailService.sendStreakReminderEmail(user.email, user.username, 3);
+            const summary = await dashboardService.getSummary(user.id);
+            await emailService.sendStreakReminderEmail(
+              user.email,
+              user.username,
+              summary.streak.current
+            );
             await prisma.reminderLog.create({
               data: {
                 userId: user.id,

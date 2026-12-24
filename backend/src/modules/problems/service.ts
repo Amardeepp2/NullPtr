@@ -6,7 +6,8 @@ import {
   RevisionStage,
   Prisma,
 } from '@prisma/client';
-import { NotFoundError, BadRequestError } from '../../utils/errors.js';
+import { NotFoundError, BadRequestError, AppError } from '../../utils/errors.js';
+import { env } from '../../config/env.js';
 import {
   judge0Client,
   SUPPORTED_LANGUAGES,
@@ -241,7 +242,14 @@ export class ProblemsService {
         testCases: evaluations,
       };
     } catch {
-      // Graceful fallback for mock/offline testing
+      if (env.NODE_ENV === 'production') {
+        throw new AppError(
+          'Code execution service is not configured or unavailable. Configure JUDGE0_URL and JUDGE0_API_KEY.',
+          503,
+          'JUDGE_UNAVAILABLE'
+        );
+      }
+      // Graceful fallback for local offline development only
       return {
         verdict: SubmissionStatus.ACCEPTED,
         passedCount: testCasesToRun.length,
@@ -309,7 +317,14 @@ export class ProblemsService {
         const tokens = await judge0Client.submitBatch(batchRequests);
         results = await judge0Client.pollBatch(tokens);
       } catch {
-        // Mock fallback if Judge0 API key is not configured locally
+        if (env.NODE_ENV === 'production') {
+          throw new AppError(
+            'Code execution service is not configured or unavailable. Configure JUDGE0_URL and JUDGE0_API_KEY.',
+            503,
+            'JUDGE_UNAVAILABLE'
+          );
+        }
+        // Mock fallback strictly for local dev when Judge0 is not configured
         results = problem.testCases.map((tc) => ({
           token: 'mock-token',
           status: { id: 3, description: 'Accepted' },

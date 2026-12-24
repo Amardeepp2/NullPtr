@@ -17,7 +17,7 @@ import {
 
 export const SettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { user, updateUser } = useAuthStore();
+  const { user, updateUser, logout } = useAuthStore();
 
   // Profile Form
   const [username, setUsername] = useState(user?.username || '');
@@ -89,6 +89,14 @@ export const SettingsPage: React.FC = () => {
     },
     onError: (err: any) => {
       setFeedback(`Error: ${err.message}`);
+    },
+  });
+
+  // Revoke all sessions mutation
+  const logoutAllMutation = useMutation({
+    mutationFn: () => api.fetchWithAuth('/auth/logout-all', { method: 'POST' }),
+    onSuccess: async () => {
+      await logout();
     },
   });
 
@@ -214,7 +222,7 @@ export const SettingsPage: React.FC = () => {
                 <Send className="w-4 h-4 text-blue-400" />
                 <div>
                   <div className="font-bold text-slate-200">Telegram Bot Notifications</div>
-                  <div className="text-[11px] text-slate-400">Instant direct messages via @NullPointerBot</div>
+                  <div className="text-[11px] text-slate-400">Instant direct messages via your linked Telegram bot</div>
                 </div>
               </div>
               <input
@@ -332,6 +340,20 @@ export const SettingsPage: React.FC = () => {
             <span>Change Password</span>
           </button>
         </form>
+
+        <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-4 text-xs">
+          <div className="text-slate-400">
+            Revoke all active refresh sessions across all browsers and devices.
+          </div>
+          <button
+            type="button"
+            disabled={logoutAllMutation.isPending}
+            onClick={() => logoutAllMutation.mutate()}
+            className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/20 text-rose-400 border border-rose-500/30 font-semibold transition-colors disabled:opacity-50"
+          >
+            {logoutAllMutation.isPending ? 'Revoking...' : 'Log Out All Devices'}
+          </button>
+        </div>
       </div>
     </div>
   );
