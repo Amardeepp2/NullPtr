@@ -1,8 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { useThemeStore } from '../store/themeStore';
 import { api } from '../lib/api';
-import { Lock, Mail, User as UserIcon, Building2, KeyRound, AlertCircle, ArrowLeft } from 'lucide-react';
+import {
+  Lock,
+  Mail,
+  User as UserIcon,
+  Building2,
+  AlertCircle,
+  CheckCircle2,
+  Sun,
+  Moon,
+} from 'lucide-react';
 
 interface AuthPageProps {
   mode: 'login' | 'register' | 'verify' | 'forgot' | 'reset';
@@ -12,6 +22,7 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { setAuth } = useAuthStore();
+  const { isDark, toggleTheme } = useThemeStore();
 
   const [email, setEmail] = useState(searchParams.get('email') ?? '');
 
@@ -21,6 +32,7 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
       setEmail(queryEmail);
     }
   }, [searchParams, mode]);
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [institute, setInstitute] = useState('');
@@ -166,303 +178,351 @@ export const AuthPages: React.FC<AuthPageProps> = ({ mode }) => {
   };
 
   return (
-    <div className="max-w-md mx-auto my-12 p-6 sm:p-8 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-2xl space-y-6">
-      {/* Header */}
-      <div className="text-center space-y-2">
-        <div className="w-12 h-12 mx-auto rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center font-mono font-bold text-cyan-400 text-xl">
-          ∅*
-        </div>
-        <h2 className="text-xl font-bold font-mono text-slate-100">
-          {mode === 'login' && 'Sign in to Null Pointer'}
-          {mode === 'register' && 'Create your Account'}
-          {mode === 'verify' && 'Verify Email Security Code'}
-          {mode === 'forgot' && 'Reset your Password'}
-          {mode === 'reset' && 'Choose New Password'}
-        </h2>
-        <p className="text-xs text-slate-400 font-mono">
-          {mode === 'login' && 'Enter your credentials to access your tracks and stats'}
-          {mode === 'register' && 'Join your campus placement and practice platform'}
-          {mode === 'verify' && 'Enter the 6-digit OTP code sent to your email'}
-        </p>
-      </div>
-
-      {/* Error & Message Alerts */}
-      {error && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {message && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
-          {message}
-        </div>
-      )}
-
-      {/* Forms */}
-      {mode === 'login' && (
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@institute.edu"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-mono text-slate-400">Password</label>
-              <Link to="/forgot" className="text-[11px] font-mono text-cyan-400 hover:underline">
-                Forgot?
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-bold text-xs shadow-md shadow-cyan-500/20 transition-all disabled:opacity-50"
+    <div
+      className="min-h-screen flex flex-col font-sans"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
+    >
+      {/* Minimal Top Header */}
+      <header
+        className="h-14 border-b px-4 sm:px-6 flex items-center justify-between"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-main)' }}
+      >
+        <Link to="/" className="flex items-center gap-2">
+          <div
+            className="w-8 h-8 rounded-md flex items-center justify-center font-mono font-bold text-sm"
+            style={{
+              backgroundColor: 'var(--brand)',
+              color: isDark ? '#0b140d' : '#ffffff',
+            }}
           >
-            {isSubmitting ? 'Authenticating...' : 'Sign In'}
-          </button>
+            ∅*
+          </div>
+          <span className="font-bold text-[15px] tracking-tight">NullPointer</span>
+        </Link>
+        <button
+          onClick={toggleTheme}
+          className="p-2 rounded-md hover:opacity-80"
+          style={{ color: 'var(--text-secondary)' }}
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      </header>
 
-          <p className="text-center text-xs font-mono text-slate-400 pt-2">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-cyan-400 hover:underline font-semibold">
-              Register
-            </Link>
-          </p>
-        </form>
-      )}
-
-      {mode === 'register' && (
-        <form onSubmit={handleRegister} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Username</label>
-            <div className="relative">
-              <UserIcon className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="coder_zero"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
+      {/* Form Card */}
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-[420px] np-surface rounded-lg p-6 sm:p-8 shadow-lg space-y-6">
+          <div className="text-center space-y-1.5">
+            <h2 className="text-xl font-bold tracking-tight">
+              {mode === 'login' && 'Sign in to NullPointer'}
+              {mode === 'register' && 'Create your account'}
+              {mode === 'verify' && 'Verify your email'}
+              {mode === 'forgot' && 'Reset your password'}
+              {mode === 'reset' && 'Set a new password'}
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              {mode === 'login' && 'Continue your placement prep and track progress'}
+              {mode === 'register' && 'Start solving problems and organizing your revision'}
+              {mode === 'verify' && 'Enter the 6-digit verification code sent to your inbox'}
+              {mode === 'forgot' && 'We will send a 6-digit reset code to your email'}
+              {mode === 'reset' && 'Enter the code from your email and choose a new password'}
+            </p>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@institute.edu"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 chars, 1 uppercase, 1 number"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">College / Institute (Optional)</label>
-            <div className="relative">
-              <Building2 className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-              <input
-                type="text"
-                value={institute}
-                onChange={(e) => setInstitute(e.target.value)}
-                placeholder="NIT Trichy"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-bold text-xs shadow-md shadow-cyan-500/20 transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? 'Creating Account...' : 'Register'}
-          </button>
-
-          <p className="text-center text-xs font-mono text-slate-400 pt-2">
-            Already registered?{' '}
-            <Link to="/login" className="text-cyan-400 hover:underline font-semibold">
-              Sign In
-            </Link>
-          </p>
-        </form>
-      )}
-
-      {mode === 'verify' && (
-        <form onSubmit={handleVerifyOtp} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Account Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@institute.edu"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">6-Digit Security Code</label>
-            <input
-              type="text"
-              required
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="123456"
-              className="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-800 text-center text-lg tracking-widest text-cyan-400 focus:outline-hidden focus:border-cyan-500 font-mono font-bold"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-bold text-xs shadow-md shadow-cyan-500/20 transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? 'Verifying...' : 'Verify Email'}
-          </button>
-
-          <div className="flex justify-between items-center text-xs font-mono pt-2">
-            <Link to="/login" className="text-slate-400 hover:text-slate-200">
-              &larr; Back to Login
-            </Link>
-            <button
-              type="button"
-              onClick={handleResendOtp}
-              disabled={resendCooldown > 0}
-              className="text-cyan-400 hover:underline disabled:text-slate-600"
+          {error && (
+            <div
+              className="flex items-start gap-2 p-3 rounded-md border text-xs"
+              style={{
+                backgroundColor: 'var(--hard-soft)',
+                borderColor: 'var(--hard)',
+                color: 'var(--hard)',
+              }}
             >
-              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
-            </button>
-          </div>
-        </form>
-      )}
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-      {mode === 'forgot' && (
-        <form onSubmit={handleForgotPassword} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Registered Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@institute.edu"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-500 font-mono"
-            />
-          </div>
+          {message && (
+            <div
+              className="flex items-start gap-2 p-3 rounded-md border text-xs"
+              style={{
+                backgroundColor: 'var(--easy-soft)',
+                borderColor: 'var(--easy)',
+                color: 'var(--easy)',
+              }}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{message}</span>
+            </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-bold text-xs shadow-md shadow-cyan-500/20 transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? 'Sending Instructions...' : 'Send Reset Code'}
-          </button>
+          {mode === 'login' && (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Email</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="student@institute.edu"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
 
-          <p className="text-center text-xs font-mono text-slate-400 pt-2">
-            <Link to="/login" className="text-cyan-400 hover:underline font-semibold">
-              &larr; Back to Login
-            </Link>
-          </p>
-        </form>
-      )}
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Password</label>
+                  <Link to="/forgot" className="text-xs hover:underline" style={{ color: 'var(--accent-blue)' }}>
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
 
-      {mode === 'reset' && (
-        <form onSubmit={handleResetPassword} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Account Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@institute.edu"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 font-mono"
-            />
-          </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-md text-sm np-btn-primary disabled:opacity-50"
+              >
+                {isSubmitting ? 'Signing in...' : 'Sign In'}
+              </button>
 
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">Reset Code (OTP)</label>
-            <input
-              type="text"
-              required
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="123456"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 font-mono"
-            />
-          </div>
+              <p className="text-center text-xs pt-2" style={{ color: 'var(--text-secondary)' }}>
+                New to NullPointer?{' '}
+                <Link to="/register" className="font-semibold hover:underline" style={{ color: 'var(--brand-text)' }}>
+                  Create an account
+                </Link>
+              </p>
+            </form>
+          )}
 
-          <div className="space-y-1">
-            <label className="text-xs font-mono text-slate-400">New Password</label>
-            <input
-              type="password"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New strong password"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 font-mono"
-            />
-          </div>
+          {mode === 'register' && (
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Username</label>
+                <div className="relative">
+                  <UserIcon className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="coder_zero"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-bold text-xs shadow-md shadow-cyan-500/20 transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? 'Updating Password...' : 'Save New Password'}
-          </button>
-        </form>
-      )}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Email</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="student@institute.edu"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 8 chars, 1 uppercase, 1 number"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  College / Institute <span style={{ color: 'var(--text-muted)' }}>(optional)</span>
+                </label>
+                <div className="relative">
+                  <Building2 className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    value={institute}
+                    onChange={(e) => setInstitute(e.target.value)}
+                    placeholder="NIT Trichy"
+                    className="w-full pl-9 pr-3 py-2 rounded-md np-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-md text-sm np-btn-primary disabled:opacity-50"
+              >
+                {isSubmitting ? 'Creating account...' : 'Create Account'}
+              </button>
+
+              <p className="text-center text-xs pt-2" style={{ color: 'var(--text-secondary)' }}>
+                Already have an account?{' '}
+                <Link to="/login" className="font-semibold hover:underline" style={{ color: 'var(--brand-text)' }}>
+                  Sign In
+                </Link>
+              </p>
+            </form>
+          )}
+
+          {mode === 'verify' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Account Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@institute.edu"
+                  className="w-full px-3 py-2 rounded-md np-input text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>6-Digit Verification Code</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="123456"
+                  className="w-full px-3 py-2.5 rounded-md np-input text-center text-xl tracking-[0.35em] font-mono font-bold"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-md text-sm np-btn-primary disabled:opacity-50"
+              >
+                {isSubmitting ? 'Verifying...' : 'Verify Email'}
+              </button>
+
+              <div className="flex justify-between items-center text-xs pt-2">
+                <Link to="/login" className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
+                  ← Back to Sign In
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={resendCooldown > 0}
+                  className="font-medium hover:underline disabled:opacity-50"
+                  style={{ color: 'var(--accent-blue)' }}
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mode === 'forgot' && (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Registered Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@institute.edu"
+                  className="w-full px-3 py-2 rounded-md np-input text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-md text-sm np-btn-primary disabled:opacity-50"
+              >
+                {isSubmitting ? 'Sending code...' : 'Send Reset Code'}
+              </button>
+
+              <p className="text-center text-xs pt-2">
+                <Link to="/login" className="font-medium hover:underline" style={{ color: 'var(--accent-blue)' }}>
+                  ← Back to Sign In
+                </Link>
+              </p>
+            </form>
+          )}
+
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Account Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@institute.edu"
+                  className="w-full px-3 py-2 rounded-md np-input text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Reset Code</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="123456"
+                  className="w-full px-3 py-2 rounded-md np-input text-sm font-mono tracking-widest"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>New Password</label>
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min 8 chars, 1 uppercase, 1 number"
+                  className="w-full px-3 py-2 rounded-md np-input text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-md text-sm np-btn-primary disabled:opacity-50"
+              >
+                {isSubmitting ? 'Updating...' : 'Save New Password'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
-

@@ -1,34 +1,38 @@
-import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { api } from "../lib/api";
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { api } from '../lib/api';
 import {
-  Code2,
   Search,
   CheckCircle2,
-  Circle,
   Clock,
-  Sparkles,
-  ArrowRight,
-  Filter,
-} from "lucide-react";
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+
+const DIFF_TABS = [
+  { label: 'All', value: '' },
+  { label: 'Easy', value: 'EASY' },
+  { label: 'Medium', value: 'MEDIUM' },
+  { label: 'Hard', value: 'HARD' },
+];
 
 export const PracticeListPage: React.FC = () => {
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [difficulty, setDifficulty] = useState<string>("");
-  const [status, setStatus] = useState<string>("ALL");
+  const [search, setSearch] = useState('');
+  const [difficulty, setDifficulty] = useState<string>('');
+  const [status, setStatus] = useState<string>('ALL');
 
   const { data, isLoading } = useQuery({
-    queryKey: ["problems", page, search, difficulty, status],
+    queryKey: ['problems', page, search, difficulty, status],
     queryFn: () => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: "15",
+        limit: '20',
         status,
       });
-      if (search) params.set("search", search);
-      if (difficulty) params.set("difficulty", difficulty);
+      if (search) params.set('search', search);
+      if (difficulty) params.set('difficulty', difficulty);
 
       return api.fetchWithAuth<any>(`/problems?${params.toString()}`);
     },
@@ -36,27 +40,28 @@ export const PracticeListPage: React.FC = () => {
 
   const problems = data?.items || [];
   const totalPages = data?.totalPages || 1;
+  const totalCount = data?.total ?? problems.length;
 
   return (
-    <div className="space-y-6">
-      {/* Title & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <Code2 className="w-6 h-6 text-cyan-400" />
-            <span>DSA Problem Repository</span>
-          </h1>
-          <p className="text-xs font-mono text-slate-400 mt-1">
-            Practice curated DSA problems across arrays, dynamic programming, and trees.
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Problemset</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            Practice curated DSA problems with live test cases and verdict feedback.
           </p>
         </div>
+        <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+          {totalCount} problems
+        </span>
       </div>
 
-      {/* Filter Controls Bar */}
-      <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center gap-3 font-mono text-xs">
-        {/* Search Input */}
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+      {/* Filter Toolbar (LeetCode Style) */}
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Search */}
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
             value={search}
@@ -64,150 +69,209 @@ export const PracticeListPage: React.FC = () => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search problems by title or topic..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs focus:outline-hidden focus:border-cyan-500"
+            placeholder="Search questions..."
+            className="w-full pl-9 pr-3 py-2 rounded-md np-input text-xs sm:text-sm"
           />
         </div>
 
-        {/* Difficulty Filter */}
-        <select
-          value={difficulty}
-          onChange={(e) => {
-            setDifficulty(e.target.value);
-            setPage(1);
+        {/* Difficulty Pills */}
+        <div
+          className="inline-flex items-center p-1 rounded-md border gap-0.5"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-main)',
           }}
-          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs focus:outline-hidden focus:border-cyan-500"
         >
-          <option value="">All Difficulties</option>
-          <option value="EASY">Easy</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HARD">Hard</option>
-        </select>
+          {DIFF_TABS.map((tab) => {
+            const active = difficulty === tab.value;
+            const activeColor =
+              tab.value === 'EASY'
+                ? 'var(--easy)'
+                : tab.value === 'MEDIUM'
+                ? 'var(--medium)'
+                : tab.value === 'HARD'
+                ? 'var(--hard)'
+                : 'var(--text-primary)';
+            return (
+              <button
+                key={tab.label}
+                onClick={() => {
+                  setDifficulty(tab.value);
+                  setPage(1);
+                }}
+                className="px-3 py-1 rounded text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--bg-elevated)' : 'transparent',
+                  color: active ? activeColor : 'var(--text-secondary)',
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Status Filter */}
+        {/* Status Select */}
         <select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs focus:outline-hidden focus:border-cyan-500"
+          className="px-3 py-2 rounded-md np-input text-xs font-medium"
         >
-          <option value="ALL">All Status</option>
+          <option value="ALL">Status: All</option>
           <option value="SOLVED">Solved</option>
           <option value="ATTEMPTED">Attempted</option>
-          <option value="UNATTEMPTED">Unattempted</option>
+          <option value="UNATTEMPTED">Todo</option>
         </select>
       </div>
 
-      {/* Problems List Table */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800 overflow-hidden font-mono">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[11px]">
-            <tr>
-              <th className="py-3.5 px-4 w-12 text-center">Status</th>
-              <th className="py-3.5 px-4">Problem Title</th>
-              <th className="py-3.5 px-4">Topics</th>
-              <th className="py-3.5 px-4 w-28">Difficulty</th>
-              <th className="py-3.5 px-4 w-28 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60">
-            {isLoading ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <tr key={i} className="animate-pulse">
-                  <td colSpan={5} className="py-4 px-4 bg-slate-900/40" />
-                </tr>
-              ))
-            ) : problems.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-12 text-center text-slate-500">
-                  No problems found matching your filters.
-                </td>
+      {/* Problem Table */}
+      <div className="np-surface rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead>
+              <tr
+                className="border-b text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-main)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <th className="py-3 px-4 w-16 font-medium text-center">Status</th>
+                <th className="py-3 px-4 font-medium">Title</th>
+                <th className="py-3 px-4 font-medium hidden md:table-cell">Topics</th>
+                <th className="py-3 px-4 w-28 font-medium">Difficulty</th>
+                <th className="py-3 px-4 w-28 font-medium text-right">Action</th>
               </tr>
-            ) : (
-              problems.map((problem: any) => (
-                <tr
-                  key={problem.id}
-                  className="hover:bg-slate-800/30 transition-colors group"
-                >
-                  <td className="py-3.5 px-4 text-center">
-                    {problem.userStatus === "SOLVED" ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 mx-auto" />
-                    ) : problem.userStatus === "ATTEMPTED" ? (
-                      <Clock className="w-4 h-4 text-amber-400 mx-auto" />
-                    ) : (
-                      <Circle className="w-4 h-4 text-slate-600 mx-auto" />
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <Link
-                      to={`/practice/${problem.slug}`}
-                      className="font-medium text-slate-100 group-hover:text-cyan-400 transition-colors"
-                    >
-                      {problem.title}
-                    </Link>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-400">
-                    <div className="flex flex-wrap gap-1">
-                      {problem.topics?.map((t: any) => (
-                        <span
-                          key={t.id}
-                          className="px-2 py-0.5 rounded bg-slate-800/80 text-[10px] text-slate-300"
-                        >
-                          {t.title}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        problem.difficulty === "EASY"
-                          ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/40"
-                          : problem.difficulty === "MEDIUM"
-                            ? "bg-amber-950/60 text-amber-400 border border-amber-800/40"
-                            : "bg-rose-950/60 text-rose-400 border border-rose-800/40"
-                      }`}
-                    >
-                      {problem.difficulty}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <Link
-                      to={`/practice/${problem.slug}`}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500 text-cyan-400 hover:text-slate-950 transition-all font-semibold text-[11px]"
-                    >
-                      <span>Solve</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse border-b" style={{ borderColor: 'var(--border-main)' }}>
+                    <td colSpan={5} className="py-4 px-4">
+                      <div className="h-4 rounded" style={{ backgroundColor: 'var(--bg-elevated)' }} />
+                    </td>
+                  </tr>
+                ))
+              ) : problems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-16 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+                    No problems match your current filters.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                problems.map((problem: any, idx: number) => (
+                  <tr
+                    key={problem.id}
+                    className="transition-colors hover:bg-[var(--bg-elevated)]"
+                    style={{
+                      backgroundColor: idx % 2 === 1 ? 'var(--bg-code)' : 'transparent',
+                    }}
+                  >
+                    <td className="py-3 px-4 text-center">
+                      {problem.userStatus === 'SOLVED' ? (
+                        <CheckCircle2 className="w-4 h-4 mx-auto" style={{ color: 'var(--easy)' }} />
+                      ) : problem.userStatus === 'ATTEMPTED' ? (
+                        <Clock className="w-4 h-4 mx-auto" style={{ color: 'var(--medium)' }} />
+                      ) : (
+                        <span
+                          className="block w-3.5 h-3.5 rounded-full border mx-auto"
+                          style={{ borderColor: 'var(--border-strong)' }}
+                        />
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <Link
+                        to={`/practice/${problem.slug}`}
+                        className="font-medium hover:underline"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <span className="font-mono text-xs mr-2" style={{ color: 'var(--text-muted)' }}>
+                          {(page - 1) * 20 + idx + 1}.
+                        </span>
+                        {problem.title}
+                      </Link>
+                    </td>
+                    <td className="py-3 px-4 hidden md:table-cell">
+                      <div className="flex flex-wrap gap-1.5">
+                        {problem.topics?.map((t: any) => (
+                          <span
+                            key={t.id}
+                            className="px-2 py-0.5 rounded text-[11px] font-medium"
+                            style={{
+                              backgroundColor: 'var(--bg-elevated)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            {t.title}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          problem.difficulty === 'EASY'
+                            ? 'badge-easy'
+                            : problem.difficulty === 'MEDIUM'
+                            ? 'badge-medium'
+                            : 'badge-hard'
+                        }`}
+                      >
+                        {problem.difficulty === 'EASY'
+                          ? 'Easy'
+                          : problem.difficulty === 'MEDIUM'
+                          ? 'Medium'
+                          : 'Hard'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <Link
+                        to={`/practice/${problem.slug}`}
+                        className="inline-flex items-center px-3 py-1 rounded text-xs font-semibold transition-colors"
+                        style={{
+                          backgroundColor: 'var(--brand-soft)',
+                          color: 'var(--brand-text)',
+                        }}
+                      >
+                        Solve
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-        {/* Pagination Bar */}
+        {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between p-4 border-t border-slate-800 text-xs">
-            <span className="text-slate-400">
+          <div
+            className="flex items-center justify-between px-4 py-3 border-t text-xs"
+            style={{ borderColor: 'var(--border-main)', color: 'var(--text-secondary)' }}
+          >
+            <span className="font-mono">
               Page {page} of {totalPages}
             </span>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 disabled={page <= 1}
                 onClick={() => setPage(page - 1)}
-                className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 disabled:opacity-40"
+                className="px-2.5 py-1.5 rounded np-btn-secondary disabled:opacity-40 flex items-center gap-1"
               >
-                Previous
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
               </button>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage(page + 1)}
-                className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 disabled:opacity-40"
+                className="px-2.5 py-1.5 rounded np-btn-secondary disabled:opacity-40 flex items-center gap-1"
               >
-                Next
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

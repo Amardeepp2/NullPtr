@@ -3,26 +3,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  FileText,
-  Plus,
-  Search,
-  Trash2,
-  Save,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
+import { FileText, Plus, Search, Trash2, Save } from 'lucide-react';
 
 export const NotesPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-
-  // Form state
   const [title, setTitle] = useState('');
   const [bodyMd, setBodyMd] = useState('');
 
-  // Fetch all notes
   const { data: notes, isLoading } = useQuery({
     queryKey: ['notes', search],
     queryFn: () => {
@@ -31,7 +20,6 @@ export const NotesPage: React.FC = () => {
     },
   });
 
-  // Save / Update Note Mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (selectedNoteId) {
@@ -50,7 +38,6 @@ export const NotesPage: React.FC = () => {
     },
   });
 
-  // Delete Note Mutation
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.fetchWithAuth(`/notes/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -74,92 +61,101 @@ export const NotesPage: React.FC = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-7rem)] flex flex-col space-y-4 font-mono">
-      {/* Top Header */}
-      <div className="flex items-center justify-between">
+    <div className="h-[calc(100vh-6rem)] flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-            <FileText className="w-6 h-6 text-cyan-400" />
-            <span>Personal Engineering Notes</span>
+          <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
+            <FileText className="w-5 h-5" style={{ color: 'var(--brand-text)' }} />
+            <span>Personal Notes</span>
           </h1>
-          <p className="text-xs text-slate-400">
-            Write persistent markdown notes and code snippets attached to problems and topics.
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            Write Markdown notes, interview checklists, and code snippets.
           </p>
         </div>
 
         <button
           onClick={handleNewNote}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition-all"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs np-btn-primary"
         >
           <Plus className="w-4 h-4" />
           <span>New Note</span>
         </button>
       </div>
 
-      {/* Main Split Interface */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
-        {/* Left: Notes Sidebar List */}
-        <div className="lg:col-span-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col overflow-hidden">
-          {/* Search bar */}
-          <div className="p-3 border-b border-slate-800">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+        {/* Left: Notes List */}
+        <div className="lg:col-span-3 np-surface rounded-lg flex flex-col min-h-0 overflow-hidden">
+          <div className="p-2.5 border-b" style={{ borderColor: 'var(--border-main)' }}>
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search your notes..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-hidden"
+                placeholder="Search notes..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-md np-input text-xs"
               />
             </div>
           </div>
 
-          {/* List items */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1.5 text-xs">
+          <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {isLoading ? (
-              <div className="p-4 text-center text-slate-500">Loading notes...</div>
+              <div className="p-4 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Loading...</div>
             ) : (notes || []).length === 0 ? (
-              <div className="p-6 text-center text-slate-500 text-[11px]">
-                No notes found. Create your first note!
+              <div className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                No notes yet. Click New Note to start.
               </div>
             ) : (
-              (notes || []).map((note: any) => (
-                <button
-                  key={note.id}
-                  onClick={() => handleSelectNote(note)}
-                  className={`w-full p-3 rounded-lg text-left transition-colors space-y-1 ${
-                    selectedNoteId === note.id
-                      ? 'bg-cyan-500/15 border border-cyan-500/30 text-cyan-300'
-                      : 'hover:bg-slate-800/40 text-slate-300'
-                  }`}
-                >
-                  <div className="font-bold truncate">{note.title || 'Untitled Note'}</div>
-                  <div className="text-[10px] text-slate-500 truncate">{note.bodyMd}</div>
-                </button>
-              ))
+              (notes || []).map((note: any) => {
+                const active = selectedNoteId === note.id;
+                return (
+                  <button
+                    key={note.id}
+                    onClick={() => handleSelectNote(note)}
+                    className="w-full p-3 rounded-md text-left space-y-0.5 border-l-2 transition-colors"
+                    style={{
+                      backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
+                      borderColor: active ? 'var(--brand)' : 'transparent',
+                    }}
+                  >
+                    <div
+                      className="text-xs font-semibold truncate"
+                      style={{ color: active ? 'var(--brand-text)' : 'var(--text-primary)' }}
+                    >
+                      {note.title || 'Untitled Note'}
+                    </div>
+                    <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                      {note.bodyMd}
+                    </div>
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
 
-        {/* Right: Markdown Editor + Live Preview */}
-        <div className="lg:col-span-8 rounded-xl bg-slate-900 border border-slate-800 flex flex-col overflow-hidden">
-          {/* Editor Header */}
-          <div className="p-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
+        {/* Right: Editor + Live Preview */}
+        <div className="lg:col-span-9 np-surface rounded-lg flex flex-col min-h-0 overflow-hidden">
+          <div
+            className="px-4 py-2.5 border-b flex items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-main)' }}
+          >
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Note Title..."
-              className="flex-1 bg-transparent border-0 text-sm font-bold text-slate-100 focus:outline-hidden"
+              placeholder="Note title..."
+              className="flex-1 bg-transparent border-0 text-sm font-semibold focus:outline-none"
+              style={{ color: 'var(--text-primary)' }}
             />
-
             <div className="flex items-center gap-2">
               {selectedNoteId && (
                 <button
                   onClick={() => deleteMutation.mutate(selectedNoteId)}
                   disabled={deleteMutation.isPending}
-                  className="p-1.5 text-rose-400 hover:bg-rose-500/20 rounded-lg transition-colors"
-                  title="Delete Note"
+                  className="p-1.5 rounded hover:opacity-80"
+                  style={{ color: 'var(--hard)' }}
+                  title="Delete note"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -167,7 +163,7 @@ export const NotesPage: React.FC = () => {
               <button
                 onClick={() => saveMutation.mutate()}
                 disabled={saveMutation.isPending || !title.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs np-btn-primary disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saveMutation.isPending ? 'Saving...' : 'Save'}</span>
@@ -175,25 +171,26 @@ export const NotesPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Split Editor and Preview */}
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-800 overflow-hidden text-xs">
-            {/* Markdown Input */}
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0">
             <textarea
               value={bodyMd}
               onChange={(e) => setBodyMd(e.target.value)}
-              placeholder="Write Markdown notes here..."
-              className="w-full h-full p-4 bg-slate-950/30 text-slate-200 resize-none focus:outline-hidden font-mono leading-relaxed"
+              placeholder="Write Markdown here..."
+              className="w-full h-full p-4 resize-none focus:outline-none font-mono text-xs leading-relaxed border-b md:border-b-0 md:border-r"
+              style={{
+                backgroundColor: 'var(--bg-code)',
+                borderColor: 'var(--border-main)',
+                color: 'var(--text-primary)',
+              }}
             />
-
-            {/* Markdown Preview */}
-            <div className="p-4 overflow-y-auto prose prose-invert prose-slate max-w-none text-xs leading-relaxed font-sans">
+            <div className="p-4 overflow-y-auto np-markdown np-markdown-sm">
               {bodyMd ? (
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {bodyMd}
                 </ReactMarkdown>
               ) : (
-                <p className="text-slate-600 font-mono text-xs italic">
-                  Markdown preview will render here...
+                <p className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                  Preview will appear here...
                 </p>
               )}
             </div>
@@ -203,4 +200,3 @@ export const NotesPage: React.FC = () => {
     </div>
   );
 };
-

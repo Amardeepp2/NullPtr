@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import {
-  GitPullRequest,
-  RefreshCw,
-  Trash2,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  Plus,
-} from 'lucide-react';
+import { GitPullRequest, RefreshCw, Trash2, Plus, AlertCircle } from 'lucide-react';
 
 export const PlatformsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -17,13 +9,11 @@ export const PlatformsPage: React.FC = () => {
   const [handle, setHandle] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch linked accounts and stats
   const { data: statsData, isLoading } = useQuery({
     queryKey: ['platform-stats'],
     queryFn: () => api.fetchWithAuth<any>('/platforms/stats'),
   });
 
-  // Link Handle Mutation
   const linkMutation = useMutation({
     mutationFn: () =>
       api.fetchWithAuth('/platforms/link', {
@@ -41,7 +31,6 @@ export const PlatformsPage: React.FC = () => {
     },
   });
 
-  // Sync Mutation
   const syncMutation = useMutation({
     mutationFn: (plat: string) =>
       api.fetchWithAuth(`/platforms/${plat}/sync`, { method: 'POST' }),
@@ -51,7 +40,6 @@ export const PlatformsPage: React.FC = () => {
     },
   });
 
-  // Unlink Mutation
   const unlinkMutation = useMutation({
     mutationFn: (plat: string) =>
       api.fetchWithAuth(`/platforms/${plat}`, { method: 'DELETE' }),
@@ -65,25 +53,32 @@ export const PlatformsPage: React.FC = () => {
   const recentSolves = statsData?.recentSolves || [];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-mono">
-      {/* Title */}
+    <div className="max-w-5xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <GitPullRequest className="w-6 h-6 text-cyan-400" />
-          <span>Competitive Platform Adapters</span>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+          <GitPullRequest className="w-5 h-5" style={{ color: 'var(--brand-text)' }} />
+          <span>Connected Platforms</span>
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Sync your public solved counts from LeetCode and Codeforces using only your handle. No passwords required.
+        <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          Sync your public LeetCode and Codeforces stats using only your username. No passwords required.
         </p>
       </div>
 
-      {/* Link New Account Box */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
-        <h3 className="text-sm font-bold text-slate-200">Connect a Platform Handle</h3>
+      {/* Link Handle Card */}
+      <div className="np-surface rounded-lg p-5 space-y-3">
+        <h2 className="text-sm font-semibold">Link a Coding Handle</h2>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
-            {error}
+          <div
+            className="flex items-center gap-2 p-3 rounded-md border text-xs"
+            style={{
+              backgroundColor: 'var(--hard-soft)',
+              borderColor: 'var(--hard)',
+              color: 'var(--hard)',
+            }}
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
@@ -92,15 +87,15 @@ export const PlatformsPage: React.FC = () => {
             e.preventDefault();
             linkMutation.mutate();
           }}
-          className="flex flex-wrap items-center gap-3 text-xs"
+          className="flex flex-wrap items-center gap-2.5 text-xs"
         >
           <select
             value={platform}
             onChange={(e) => setPlatform(e.target.value as any)}
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-hidden"
+            className="px-3 py-2 rounded-md np-input font-medium"
           >
-            <option value="LEETCODE">LeetCode (GraphQL)</option>
-            <option value="CODEFORCES">Codeforces (Official API)</option>
+            <option value="LEETCODE">LeetCode</option>
+            <option value="CODEFORCES">Codeforces</option>
           </select>
 
           <input
@@ -108,14 +103,14 @@ export const PlatformsPage: React.FC = () => {
             required
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
-            placeholder="Your public handle / username"
-            className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-hidden focus:border-cyan-500"
+            placeholder="Public handle / username"
+            className="flex-1 min-w-[200px] px-3 py-2 rounded-md np-input text-sm"
           />
 
           <button
             type="submit"
             disabled={linkMutation.isPending || !handle.trim()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md np-btn-primary disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
             <span>{linkMutation.isPending ? 'Verifying...' : 'Link Handle'}</span>
@@ -123,87 +118,108 @@ export const PlatformsPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Linked Accounts List */}
-      <div className="space-y-4">
-        <h3 className="text-sm font-bold text-slate-200">Active Platform Integrations</h3>
+      {/* Accounts Grid */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-semibold">Linked Accounts</h2>
 
         {isLoading ? (
-          <div className="p-8 text-center text-slate-500">Loading linked accounts...</div>
+          <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+            Loading linked accounts...
+          </div>
         ) : accounts.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-400 text-xs">
-            No platforms linked yet. Link your LeetCode or Codeforces account above.
+          <div className="np-surface rounded-lg p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            No accounts connected yet. Link your LeetCode or Codeforces handle above.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {accounts.map((acc: any) => {
               const raw = acc.rawStats || {};
+              const isLC = acc.platform === 'LEETCODE';
               return (
-                <div
-                  key={acc.id}
-                  className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 shadow-lg"
-                >
-                  <div className="flex items-center justify-between">
+                <div key={acc.id} className="np-surface rounded-lg p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">
+                      <span
+                        className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide"
+                        style={{
+                          backgroundColor: isLC ? 'var(--accent-amber-soft)' : 'var(--accent-blue-soft)',
+                          color: isLC ? 'var(--accent-amber)' : 'var(--accent-blue)',
+                        }}
+                      >
                         {acc.platform}
                       </span>
-                      <h4 className="text-lg font-bold text-slate-100">{acc.handle}</h4>
+                      <h3 className="text-lg font-bold font-mono mt-1">{acc.handle}</h3>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => syncMutation.mutate(acc.platform)}
                         disabled={syncMutation.isPending}
-                        className="p-2 text-slate-400 hover:text-cyan-400 rounded-lg hover:bg-slate-800 transition-colors"
-                        title="Sync Now"
+                        className="p-2 rounded-md hover:bg-[var(--bg-elevated)] transition-colors"
+                        style={{ color: 'var(--text-secondary)' }}
+                        title="Sync now"
                       >
                         <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
                       </button>
                       <button
                         onClick={() => unlinkMutation.mutate(acc.platform)}
-                        className="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors"
-                        title="Unlink"
+                        className="p-2 rounded-md hover:bg-[var(--bg-elevated)] transition-colors"
+                        style={{ color: 'var(--hard)' }}
+                        title="Unlink account"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Solved stats snapshot */}
-                  <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-center text-xs">
-                    <div>
-                      <div className="text-[10px] text-slate-500">Total Solved</div>
-                      <div className="text-base font-bold text-slate-200">{raw.totalSolved || 0}</div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Solved</div>
+                      <div className="text-lg font-bold font-mono">{raw.totalSolved || 0}</div>
                     </div>
-                    {acc.platform === 'LEETCODE' && (
+                    {isLC ? (
                       <>
-                        <div>
-                          <div className="text-[10px] text-slate-500">Medium</div>
-                          <div className="text-base font-bold text-amber-400">{raw.mediumSolved || 0}</div>
+                        <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Medium</div>
+                          <div className="text-lg font-bold font-mono" style={{ color: 'var(--medium)' }}>
+                            {raw.mediumSolved || 0}
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-[10px] text-slate-500">Hard</div>
-                          <div className="text-base font-bold text-rose-400">{raw.hardSolved || 0}</div>
+                        <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Hard</div>
+                          <div className="text-lg font-bold font-mono" style={{ color: 'var(--hard)' }}>
+                            {raw.hardSolved || 0}
+                          </div>
                         </div>
                       </>
-                    )}
-                    {acc.platform === 'CODEFORCES' && (
+                    ) : (
                       <>
-                        <div>
-                          <div className="text-[10px] text-slate-500">Rating</div>
-                          <div className="text-base font-bold text-cyan-400">{raw.rating || 'Unrated'}</div>
+                        <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Rating</div>
+                          <div className="text-lg font-bold font-mono" style={{ color: 'var(--accent-blue)' }}>
+                            {raw.rating || '—'}
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-[10px] text-slate-500">Rank</div>
-                          <div className="text-base font-bold text-purple-400 capitalize">{raw.rank || 'N/A'}</div>
+                        <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Rank</div>
+                          <div className="text-sm font-bold capitalize mt-1" style={{ color: 'var(--brand-text)' }}>
+                            {raw.rank || 'Unrated'}
+                          </div>
                         </div>
                       </>
                     )}
                   </div>
 
-                  <div className="flex justify-between text-[11px] text-slate-500">
-                    <span>Status: <strong className="text-emerald-400">{acc.lastSyncStatus}</strong></span>
-                    <span>Last Synced: {acc.lastSyncedAt ? new Date(acc.lastSyncedAt).toLocaleTimeString() : 'Never'}</span>
+                  <div className="flex justify-between text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                    <span>
+                      Status:{' '}
+                      <strong style={{ color: acc.lastSyncStatus === 'OK' ? 'var(--easy)' : 'var(--medium)' }}>
+                        {acc.lastSyncStatus}
+                      </strong>
+                    </span>
+                    <span>
+                      Last synced: {acc.lastSyncedAt ? new Date(acc.lastSyncedAt).toLocaleTimeString() : 'Never'}
+                    </span>
                   </div>
                 </div>
               );
@@ -212,30 +228,56 @@ export const PlatformsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Recent Synced Solves List */}
+      {/* Recent Synced Solves Table (Codeforces style) */}
       {recentSolves.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-200">Recently Synced Solves</h3>
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800 text-xs overflow-hidden">
-            {recentSolves.slice(0, 8).map((solve: any) => (
-              <div key={solve.id} className="p-3.5 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-slate-200">{solve.title}</span>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
-                    {solve.platform} • Solved on {new Date(solve.solvedAt).toLocaleDateString()}
-                  </div>
-                </div>
-                {solve.difficulty && (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800">
-                    {solve.difficulty}
-                  </span>
-                )}
-              </div>
-            ))}
+          <h2 className="text-sm font-semibold">Recent Accepted Submissions</h2>
+          <div className="np-surface rounded-lg overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr
+                  className="border-b"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-main)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <th className="py-2.5 px-4 font-medium">Problem</th>
+                  <th className="py-2.5 px-4 font-medium">Platform</th>
+                  <th className="py-2.5 px-4 font-medium">Difficulty</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentSolves.slice(0, 10).map((solve: any, idx: number) => (
+                  <tr
+                    key={solve.id}
+                    style={{ backgroundColor: idx % 2 === 1 ? 'var(--bg-code)' : 'transparent' }}
+                  >
+                    <td className="py-2.5 px-4 font-medium">{solve.title}</td>
+                    <td className="py-2.5 px-4 font-mono" style={{ color: 'var(--text-secondary)' }}>
+                      {solve.platform}
+                    </td>
+                    <td className="py-2.5 px-4">
+                      {solve.difficulty ? (
+                        <span className="px-2 py-0.5 rounded text-[11px] font-medium" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+                          {solve.difficulty}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--text-muted)' }}>—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono" style={{ color: 'var(--text-muted)' }}>
+                      {new Date(solve.solvedAt).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
     </div>
   );
 };
-

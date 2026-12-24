@@ -2,16 +2,16 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useAuthStore } from '../store/authStore';
 import {
   Flame,
-  CheckCircle2,
   Clock,
   RefreshCw,
-  GitPullRequest,
-  TrendingUp,
   ArrowRight,
+  Code2,
+  GitPullRequest,
+  BookOpen,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -20,9 +20,11 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from 'recharts';
 
 export const DashboardPage: React.FC = () => {
+  const { user } = useAuthStore();
   const { data: summary, isLoading } = useQuery({
     queryKey: ['dashboard-summary'],
     queryFn: () => api.fetchWithAuth<any>('/dashboard/summary'),
@@ -30,19 +32,31 @@ export const DashboardPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-28 rounded-2xl bg-slate-900 border border-slate-800" />
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 rounded-2xl bg-slate-900 border border-slate-800" />
-          ))}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pulse">
+        <div className="lg:col-span-4 space-y-5">
+          <div className="h-72 rounded-lg np-surface" />
+          <div className="h-44 rounded-lg np-surface" />
         </div>
-        <div className="h-64 rounded-2xl bg-slate-900 border border-slate-800" />
+        <div className="lg:col-span-8 space-y-5">
+          <div className="grid grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-24 rounded-lg np-surface" />
+            ))}
+          </div>
+          <div className="h-60 rounded-lg np-surface" />
+          <div className="h-44 rounded-lg np-surface" />
+        </div>
       </div>
     );
   }
 
-  const solved = summary?.solvedStats || { total: 0, inApp: 0, leetCode: 0, codeforces: 0, byDifficulty: { easy: 0, medium: 0, hard: 0 } };
+  const solved = summary?.solvedStats || {
+    total: 0,
+    inApp: 0,
+    leetCode: 0,
+    codeforces: 0,
+    byDifficulty: { easy: 0, medium: 0, hard: 0 },
+  };
   const streak = summary?.streak || { current: 0, longest: 0, isActiveToday: false };
   const revision = summary?.revision || { dueCount: 0 };
   const study = summary?.study || { totalMinutesToday: 0, totalMinutesWeek: 0 };
@@ -50,12 +64,11 @@ export const DashboardPage: React.FC = () => {
   const weeklyData: Array<{ day: string; date: string; minutes: number }> =
     summary?.weeklyActivity || [];
 
-  // Map real activity dates -> count for the 365-day heatmap
+  // Build 52-week × 7-day real contribution grid (GitHub / LeetCode calendar style)
   const heatmapMap = new Map<string, number>();
   for (const entry of heatmap) {
     heatmapMap.set(entry.date, entry.count);
   }
-
   const heatmapDays = Array.from({ length: 52 * 7 }).map((_, i) => {
     const d = new Date();
     d.setUTCDate(d.getUTCDate() - (52 * 7 - 1 - i));
@@ -63,214 +76,360 @@ export const DashboardPage: React.FC = () => {
     return { date: dateStr, count: heatmapMap.get(dateStr) || 0 };
   });
 
+  // Segmented SVG donut metrics (LeetCode style)
+  const easy = solved.byDifficulty.easy || 0;
+  const medium = solved.byDifficulty.medium || 0;
+  const hard = solved.byDifficulty.hard || 0;
+  const diffTotal = easy + medium + hard;
+  const denom = diffTotal > 0 ? diffTotal : 1;
+
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const easyLen = diffTotal > 0 ? (easy / denom) * circumference : 0;
+  const medLen = diffTotal > 0 ? (medium / denom) * circumference : 0;
+  const hardLen = diffTotal > 0 ? (hard / denom) * circumference : 0;
+
   return (
-    <div className="space-y-8">
-      {/* Deck-inspired Monospace Header Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-[#0c1424] border border-cyan-500/20 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1 font-mono">
-            <div className="text-xs text-cyan-400 font-semibold tracking-wider">
-              &gt; SYSTEM_READY // SESSION_INITIALIZED
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100">
-              Welcome back to your Cockpit
-            </h1>
-            <p className="text-xs text-slate-400">
-              Track progress across in-app problems, LeetCode, Codeforces, and spaced revision.
-            </p>
-          </div>
+    <div className="space-y-5">
+      {/* Compact Welcome Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+            {user?.username ? `Welcome back, ${user.username}` : 'Dashboard'}
+          </h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            Combined progress across NullPointer, LeetCode, Codeforces, and spaced revision.
+          </p>
+        </div>
 
-          <div className="flex items-center gap-3 font-mono">
+        <div className="flex items-center gap-2 shrink-0">
+          {revision.dueCount > 0 && (
             <Link
-              to="/practice"
-              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all shadow-md shadow-cyan-500/20 flex items-center gap-1.5"
+              to="/revision"
+              className="px-3.5 py-2 rounded-md text-xs np-btn-secondary flex items-center gap-1.5"
             >
-              <span>Solve Today</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5" style={{ color: 'var(--accent-amber)' }} />
+              <span>{revision.dueCount} Due</span>
             </Link>
-          </div>
+          )}
+          <Link
+            to="/practice"
+            className="px-4 py-2 rounded-md text-xs np-btn-primary flex items-center gap-1.5"
+          >
+            <span>Solve Problems</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 
-      {/* 4 Top Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Solved Card */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-mono">&gt; total_solved</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-3xl font-mono font-bold text-slate-100">
-            {solved.total}
-          </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-            <span>In-App: <strong className="text-cyan-400">{solved.inApp}</strong></span>
-            <span>•</span>
-            <span>LC: <strong className="text-amber-400">{solved.leetCode}</strong></span>
-            <span>•</span>
-            <span>CF: <strong className="text-blue-400">{solved.codeforces}</strong></span>
-          </div>
-        </div>
+      {/* Main 2-Column LeetCode-Style Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Column: Solved Donut + Platform Breakdown + Quick Access */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* LeetCode-style Solved Problems Donut Card */}
+          <div className="np-surface rounded-lg p-5 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Solved Problems</h2>
+              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                Total: {solved.total}
+              </span>
+            </div>
 
-        {/* Streak Card */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-mono">&gt; active_streak</span>
-            <Flame className="w-4 h-4 text-amber-500 fill-amber-500/20" />
-          </div>
-          <div className="text-3xl font-mono font-bold text-amber-400">
-            {streak.current} <span className="text-sm font-normal text-slate-400">days</span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            Longest record: <strong className="text-slate-200">{streak.longest} days</strong>
-          </div>
-        </div>
+            <div className="flex items-center gap-6">
+              {/* SVG Segmented Ring */}
+              <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 128 128">
+                  <circle
+                    cx="64"
+                    cy="64"
+                    r={radius}
+                    fill="none"
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="9"
+                  />
+                  {easyLen > 0 && (
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={radius}
+                      fill="none"
+                      stroke="var(--easy)"
+                      strokeWidth="9"
+                      strokeDasharray={`${easyLen} ${circumference}`}
+                      strokeDashoffset={0}
+                      strokeLinecap="round"
+                    />
+                  )}
+                  {medLen > 0 && (
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={radius}
+                      fill="none"
+                      stroke="var(--medium)"
+                      strokeWidth="9"
+                      strokeDasharray={`${medLen} ${circumference}`}
+                      strokeDashoffset={-easyLen}
+                      strokeLinecap="round"
+                    />
+                  )}
+                  {hardLen > 0 && (
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={radius}
+                      fill="none"
+                      stroke="var(--hard)"
+                      strokeWidth="9"
+                      strokeDasharray={`${hardLen} ${circumference}`}
+                      strokeDashoffset={-(easyLen + medLen)}
+                      strokeLinecap="round"
+                    />
+                  )}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-bold font-mono leading-none">{solved.total}</span>
+                  <span className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+                    Solved
+                  </span>
+                </div>
+              </div>
 
-        {/* Revision Due Card */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-mono">&gt; revision_queue</span>
-            <RefreshCw className="w-4 h-4 text-cyan-400" />
+              {/* Easy / Medium / Hard Stacked Pills */}
+              <div className="flex-1 space-y-2.5 text-xs">
+                <div className="p-2 rounded-md flex items-center justify-between" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+                  <span className="font-semibold" style={{ color: 'var(--easy)' }}>Easy</span>
+                  <span className="font-mono font-bold">{easy}</span>
+                </div>
+                <div className="p-2 rounded-md flex items-center justify-between" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+                  <span className="font-semibold" style={{ color: 'var(--medium)' }}>Med.</span>
+                  <span className="font-mono font-bold">{medium}</span>
+                </div>
+                <div className="p-2 rounded-md flex items-center justify-between" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+                  <span className="font-semibold" style={{ color: 'var(--hard)' }}>Hard</span>
+                  <span className="font-mono font-bold">{hard}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Platform Source Breakdown */}
+            <div
+              className="pt-4 border-t grid grid-cols-3 gap-2 text-center"
+              style={{ borderColor: 'var(--border-main)' }}
+            >
+              <div className="p-2 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>In-App</div>
+                <div className="text-sm font-bold font-mono mt-0.5" style={{ color: 'var(--brand-text)' }}>
+                  {solved.inApp}
+                </div>
+              </div>
+              <div className="p-2 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>LeetCode</div>
+                <div className="text-sm font-bold font-mono mt-0.5" style={{ color: 'var(--accent-amber)' }}>
+                  {solved.leetCode}
+                </div>
+              </div>
+              <div className="p-2 rounded-md" style={{ backgroundColor: 'var(--bg-code)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Codeforces</div>
+                <div className="text-sm font-bold font-mono mt-0.5" style={{ color: 'var(--accent-blue)' }}>
+                  {solved.codeforces}
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="text-3xl font-mono font-bold text-cyan-400">
-            {revision.dueCount} <span className="text-sm font-normal text-slate-400">due</span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            {revision.dueCount > 0 ? (
-              <Link to="/revision" className="text-cyan-400 hover:underline">
-                Review queue now &rarr;
+
+          {/* Quick Actions Card */}
+          <div className="np-surface rounded-lg p-5 space-y-3">
+            <h2 className="text-sm font-semibold">Quick Links</h2>
+            <div className="space-y-1.5 text-xs">
+              <Link
+                to="/practice"
+                className="flex items-center justify-between p-2.5 rounded-md transition-colors hover:bg-[var(--bg-elevated)]"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <Code2 className="w-4 h-4" style={{ color: 'var(--brand-text)' }} />
+                  Practice Problemset
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
               </Link>
-            ) : (
-              <span className="text-emerald-400">All caught up for today!</span>
-            )}
-          </div>
-        </div>
-
-        {/* Study Time Card */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-mono">&gt; focus_time</span>
-            <Clock className="w-4 h-4 text-purple-400" />
-          </div>
-          <div className="text-3xl font-mono font-bold text-purple-400">
-            {study.totalMinutesToday} <span className="text-sm font-normal text-slate-400">mins</span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            Weekly total: <strong className="text-slate-200">{study.totalMinutesWeek} mins</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Difficulty Breakdown & Study Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Difficulty Breakdown */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
-          <h3 className="font-mono text-sm font-bold text-slate-200 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-400" />
-            <span>Problem Difficulty Split</span>
-          </h3>
-
-          <div className="space-y-3 font-mono text-xs">
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-emerald-400 font-semibold">Easy</span>
-                <span className="text-slate-300">{solved.byDifficulty.easy} solved</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full"
-                  style={{ width: `${Math.min(100, (solved.byDifficulty.easy / (solved.total || 1)) * 100)}%` }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-amber-400 font-semibold">Medium</span>
-                <span className="text-slate-300">{solved.byDifficulty.medium} solved</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden">
-                <div
-                  className="h-full bg-amber-500 rounded-full"
-                  style={{ width: `${Math.min(100, (solved.byDifficulty.medium / (solved.total || 1)) * 100)}%` }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-rose-400 font-semibold">Hard</span>
-                <span className="text-slate-300">{solved.byDifficulty.hard} solved</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden">
-                <div
-                  className="h-full bg-rose-500 rounded-full"
-                  style={{ width: `${Math.min(100, (solved.byDifficulty.hard / (solved.total || 1)) * 100)}%` }}
-                />
-              </div>
+              <Link
+                to="/learn"
+                className="flex items-center justify-between p-2.5 rounded-md transition-colors hover:bg-[var(--bg-elevated)]"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <BookOpen className="w-4 h-4" style={{ color: 'var(--easy)' }} />
+                  CS Core &amp; DSA Guides
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+              </Link>
+              <Link
+                to="/platforms"
+                className="flex items-center justify-between p-2.5 rounded-md transition-colors hover:bg-[var(--bg-elevated)]"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <GitPullRequest className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+                  Sync LeetCode &amp; Codeforces
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+              </Link>
             </div>
           </div>
         </div>
 
-        {/* Study Hours Distribution (Recharts) */}
-        <div className="lg:col-span-2 p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
-          <h3 className="font-mono text-sm font-bold text-slate-200 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-cyan-400" />
-            <span>Weekly Focus Activity (Minutes)</span>
-          </h3>
-
-          <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyData}>
-                <XAxis dataKey="day" stroke="#64748b" fontSize={11} fontFamily="monospace" />
-                <YAxis stroke="#64748b" fontSize={11} fontFamily="monospace" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
-                    borderRadius: '8px',
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="minutes" fill="#06b6d4" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* Heatmap Grid (365 days preview) */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4 font-mono">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-cyan-400" />
-            <span>365-Day Activity Heatmap</span>
-          </h3>
-          <span className="text-xs text-slate-400">{heatmap.length} active days logged</span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80 overflow-x-auto">
-          {heatmapDays.map((day) => {
-            const colorClass =
-              day.count >= 4
-                ? 'bg-cyan-300'
-                : day.count >= 2
-                ? 'bg-cyan-500'
-                : day.count >= 1
-                ? 'bg-cyan-800'
-                : 'bg-slate-900';
-            return (
+        {/* Right Column: Stats Row + Weekly Focus Chart + 365-Day Heatmap */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* 3 Compact KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="np-surface rounded-lg p-4 flex items-center gap-3.5">
               <div
-                key={day.date}
-                title={`${day.date}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
-                className={`w-3 h-3 rounded-xs transition-colors ${colorClass}`}
-              />
-            );
-          })}
+                className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-amber-soft)', color: 'var(--accent-amber)' }}
+              >
+                <Flame className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Active Streak</div>
+                <div className="text-xl font-bold font-mono leading-tight">
+                  {streak.current} <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>days</span>
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Best: {streak.longest}d
+                </div>
+              </div>
+            </div>
+
+            <div className="np-surface rounded-lg p-4 flex items-center gap-3.5">
+              <div
+                className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--brand-soft)', color: 'var(--brand-text)' }}
+              >
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Revision Queue</div>
+                <div className="text-xl font-bold font-mono leading-tight">
+                  {revision.dueCount} <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>due</span>
+                </div>
+                <div className="text-[11px] mt-0.5">
+                  {revision.dueCount > 0 ? (
+                    <Link to="/revision" className="hover:underline" style={{ color: 'var(--accent-blue)' }}>
+                      Review now →
+                    </Link>
+                  ) : (
+                    <span style={{ color: 'var(--easy)' }}>All caught up</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="np-surface rounded-lg p-4 flex items-center gap-3.5">
+              <div
+                className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-blue-soft)', color: 'var(--accent-blue)' }}
+              >
+                <Clock className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Focus Time</div>
+                <div className="text-xl font-bold font-mono leading-tight">
+                  {study.totalMinutesToday} <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>min today</span>
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Week: {study.totalMinutesWeek} min
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 365-Day Activity Heatmap (Proper 7×52 GitHub / LeetCode Calendar Grid) */}
+          <div className="np-surface rounded-lg p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Calendar className="w-4 h-4" style={{ color: 'var(--brand-text)' }} />
+                <span>Submissions &amp; Activity (Past Year)</span>
+              </h2>
+              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                {heatmap.length} active days
+              </span>
+            </div>
+
+            <div className="overflow-x-auto pb-1">
+              <div
+                className="inline-grid grid-flow-col grid-rows-7 gap-[3px]"
+                role="grid"
+                aria-label="365-day activity heatmap"
+              >
+                {heatmapDays.map((day) => {
+                  const bg =
+                    day.count >= 4
+                      ? 'var(--heat-4)'
+                      : day.count >= 2
+                      ? 'var(--heat-3)'
+                      : day.count >= 1
+                      ? 'var(--heat-2)'
+                      : 'var(--heat-0)';
+                  return (
+                    <div
+                      key={day.date}
+                      title={`${day.date}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                      className="w-[11px] h-[11px] rounded-[2px]"
+                      style={{ backgroundColor: bg }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span>Less</span>
+              {['var(--heat-0)', 'var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)'].map((color) => (
+                <span key={color} className="w-[11px] h-[11px] rounded-[2px]" style={{ backgroundColor: color }} />
+              ))}
+              <span>More</span>
+            </div>
+          </div>
+
+          {/* Weekly Focus Chart */}
+          <div className="np-surface rounded-lg p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Weekly Focus Activity</h2>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Minutes per day</span>
+            </div>
+
+            <div className="h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={weeklyData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-main)" vertical={false} />
+                  <XAxis
+                    dataKey="day"
+                    stroke="var(--text-muted)"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke="var(--text-muted)"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'var(--bg-elevated)', opacity: 0.6 }}
+                    contentStyle={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="minutes" fill="var(--brand)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 };
-

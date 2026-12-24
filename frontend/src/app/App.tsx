@@ -22,8 +22,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#080c14] text-cyan-400 font-mono flex items-center justify-center text-xs">
-        &gt; Initializing security credentials...
+      <div className="min-h-screen flex items-center justify-center text-sm" style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-secondary)' }}>
+        <div className="flex items-center gap-2.5">
+          <div className="w-4 h-4 rounded-full border-2 border-[var(--border-strong)] border-t-[var(--brand)] animate-spin" />
+          <span>Loading workspace...</span>
+        </div>
       </div>
     );
   }
@@ -129,11 +132,14 @@ export default function App() {
       <Route
         path="*"
         element={
-          <div className="min-h-screen bg-[#080c14] text-slate-100 flex flex-col items-center justify-center font-mono space-y-4">
-            <h1 className="text-6xl font-bold text-cyan-400">404</h1>
-            <p className="text-sm text-slate-400">&gt; Memory address not found: 0x00000000 (∅*)</p>
-            <a href="/" className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs">
-              Return to Base
+          <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center" style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
+            <span className="text-5xl font-bold font-mono" style={{ color: 'var(--brand)' }}>404</span>
+            <h1 className="text-lg font-semibold">Page not found</h1>
+            <p className="text-sm max-w-sm" style={{ color: 'var(--text-secondary)' }}>
+              The page you are looking for doesn't exist or may have moved.
+            </p>
+            <a href="/" className="mt-2 px-4 py-2 rounded-md text-sm np-btn-primary">
+              Back to Home
             </a>
           </div>
         }
