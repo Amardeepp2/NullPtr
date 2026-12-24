@@ -39,6 +39,9 @@ COPY --from=builder /app/backend/dist ./backend/dist
 COPY --from=builder /app/backend/prisma ./backend/prisma
 COPY --from=builder /app/data ./data
 
+# Ensure runtime writable directories exist for non-root user (multer tmp & local uploads)
+RUN mkdir -p /app/tmp /app/uploads && chown -R appuser:nodejs /app/tmp /app/uploads
+
 USER appuser
 
 EXPOSE 4000
